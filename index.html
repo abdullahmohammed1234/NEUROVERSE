@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="NEUROVERSE is an interactive computational neuroscience laboratory for exploring neurons, networks, memory, cognition and biological intelligence."
+    />
+    <meta name="theme-color" content="#F3F0E8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>NEUROVERSE — The Science of Intelligence, Explored.</title>
+    <script>
+      // Apply the saved theme before first paint to avoid a flash of the wrong theme.
+      (function () {
+        try {
+          var raw = localStorage.getItem('neuroverse.preferences');
+          var parsed = raw ? JSON.parse(raw) : null;
+          var pref = parsed && parsed.state && parsed.state.theme ? parsed.state.theme : 'system';
+          var prefersDark =
+            typeof window.matchMedia === 'function' &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolved = pref === 'dark' || (pref === 'system' && prefersDark) ? 'dark' : 'light';
+          document.documentElement.dataset.theme = resolved;
+        } catch (error) {
+          document.documentElement.dataset.theme = 'light';
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      NEUROVERSE needs JavaScript to run. Enable JavaScript in your browser and reload this page.
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
