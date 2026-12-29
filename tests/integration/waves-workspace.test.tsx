@@ -110,15 +110,15 @@ describe('WAVES workspace', () => {
     expect(screen.getByRole('button', { name: 'Add sinusoidal component' })).toBeEnabled();
     expect(screen.queryByText(/configuration issue/)).toBeNull();
 
-    // Scientific notes: synthetic data statement, method, honest leakage/limits, references, M6 plan.
+    // Scientific notes: synthetic data statement, method, honest leakage/limits, references, future proposal.
     expect(screen.getByRole('heading', { name: 'How the signal and spectrum are computed' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Windowing, leakage, and peaks' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Noise, statistics, filter, and spectrogram' })).toBeInTheDocument();
     expect(screen.getByText('Synthetic data statement')).toBeInTheDocument();
     expect(screen.getByText(/Nothing here is a patient recording, clinical EEG, or diagnostic/)).toBeInTheDocument();
     expect(screen.getByText(/does not identify an emotion, mental/)).toBeInTheDocument();
-    expect(screen.getByText('Planned for a later milestone · M6')).toBeInTheDocument();
-    expect(screen.getByText(/WAVES at M2 contains only the synthetic sinusoidal generator/)).toBeInTheDocument();
+    expect(screen.getByText('Proposed future direction · not implemented')).toBeInTheDocument();
+    expect(screen.getByText(/WAVES contains only the synthetic sinusoidal generator/)).toBeInTheDocument();
     const doiLinks = within(screen.getByRole('main')).getAllByRole('link').filter((link) =>
       (link.getAttribute('href') ?? '').startsWith('https://doi.org/'),
     );

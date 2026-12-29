@@ -4,7 +4,7 @@
 
 NEUROVERSE is an interactive computational neuroscience and biological intelligence laboratory that runs in the browser. It is a serious environment for exploring neurons, neural networks, memory, learning, cognition, brain systems, neural signals, neurotransmitters, and biological intelligence. It is not a generic dashboard, an AI chatbot, or a set of disconnected educational pages.
 
-> **Status: Milestone M4 — NEUPATH (NEUROPATH, NEUROSCAPE, NEUROCHEM).** Eight laboratories are open today. Five run registered scientific models in the browser: **NEUROGENESIS** (leaky integrate-and-fire neuron, `neurogenesis-lif` v1.0.0), **MEMORA** (pair-based STDP studio `memora-stdp` v1.0.0, Hopfield-style associative memory `memora-hopfield` v1.0.0, and shared memory research notes), **NEUROSYNTH** (artificial feedforward network `neurosynth-artificial-network` v1.0.0, current-based spiking network `neurosynth-spiking-network` v1.0.0, and rate-versus-timing comparison `neurosynth-rate-vs-timing` v1.0.0), **COGNITION** (drift diffusion model `cognition-ddm` v1.0.0), and **WAVES** (synthetic neural-like signals and spectral analysis, `waves-synthetic-spectrum` v1.0.0). **NEUPATH** adds **NEUROPATH** (reduced basal ganglia rate circuit, `neuropath-basal-ganglia` v1.0.0), **NEUROSCAPE** (a 3D brain anatomy and connectivity explorer that is not a simulation model and keeps no history), and **NEUROCHEM** (release–clearance–receptor occupancy model `neurochem-release-occupancy` v1.0.0 with six neurotransmitter profiles and a receptor guide). Every computational run keeps a reproducibility record and local history; reopening a run recomputes it and checks the result. The M0 foundation and the M1–M3 workspaces are preserved. DISCOVERY and NEUROGUIDE remain in development.
+> **Status: NEUROVERSE 1.0.0 — Milestones M6–M13 complete; all ten laboratories are open.** Eight scientific or anatomical laboratories plus two integration and education laboratories are open. Seven laboratories run ten registered scientific models in the browser: **NEUROGENESIS** (leaky integrate-and-fire neuron, `neurogenesis-lif` v1.0.0), **MEMORA** (pair-based STDP studio `memora-stdp` v1.0.0, Hopfield-style associative memory `memora-hopfield` v1.0.0, and shared memory research notes), **NEUROSYNTH** (artificial feedforward network `neurosynth-artificial-network` v1.0.0, current-based spiking network `neurosynth-spiking-network` v1.0.0, and rate-versus-timing comparison `neurosynth-rate-vs-timing` v1.0.0), **COGNITION** (drift diffusion model `cognition-ddm` v1.0.0), **WAVES** (synthetic neural-like signals and spectral analysis, `waves-synthetic-spectrum` v1.0.0), **NEUROPATH** (reduced basal ganglia rate circuit, `neuropath-basal-ganglia` v1.0.0), and **NEUROCHEM** (release–clearance–receptor occupancy model `neurochem-release-occupancy` v1.0.0 with six neurotransmitter profiles and a receptor guide). **NEUPATH · NEUROSCAPE** is a 3D brain anatomy and connectivity explorer that is not a simulation model and keeps no history. **DISCOVERY** is the M5 Experiment Studio: it configures the ten registered models through their actual schemas, calls the existing engines, keeps a separate local experiment library (`neuroverse.experiments`, schema 1, up to 24 saved experiments), compares compatible experiments only, exports and imports versioned JSON without auto-execution, and generates Markdown and print-friendly reports. **NEUROGUIDE** is the M5 grounded scientific companion: deterministic, local, curated explanations for all ten registered models and ten laboratories, NEUROSCAPE region and connection notes from the actual anatomy registry, and a searchable registry of the 36 verified references, with no AI service, network call, or API key. Per-laboratory run history (`neuroverse.history`, schema 1, 12 per model, 36 total) is unchanged. The M0 foundation and the M1–M4 workspaces are preserved.
 
 ---
 
@@ -16,20 +16,49 @@ All ten laboratories live in one shared registry (`src/laboratories/registry.ts`
 |---|------------|---------------------|----------------|--------|
 | 01 | **NEUROGENESIS** | Cellular & Circuit Neuroscience | Neurons, synapses, electrical activity, and neural networks | **Available · M1** — LIF neuron simulation, computed plots, history and comparison |
 | 02 | **MEMORA** | Learning & Memory | Memory, learning, synaptic plasticity, and associative recall | **Available · M2** — STDP studio, Hopfield associative memory, research notes, history |
-| 03 | **NEUROSYNTH** | Biological & Artificial Networks | Biological neural networks compared with artificial neural networks | **Available · M3** — artificial feedforward network, current-based spiking network, rate vs timing, history |
+| 03 | **NEUROSYNTH** | Biological & Artificial Networks | Biological neural networks compared with artificial neural networks | **Available · M3** — artificial feedforward network, current-based spiking network, rate vs timing, M7 Network Playground, history |
 | 04 | **COGNITION** | Cognitive Neuroscience | Attention, perception, evidence accumulation, and decision-making | **Available · M3** — drift diffusion model, single trial and multi-trial statistics, history |
 | 05 | **NEUROPATH** | Computational Neurology · Educational | Educational computational models of neurological conditions | **Available · M4** — reduced basal ganglia rate circuit, presets, effective connectivity, comparison, history |
-| 06 | **NEUROSCAPE** | Neuroanatomy & Connectomics | Interactive exploration of brain anatomy and connectivity | **Available · M4** — 3D brain explorer: 10 regions, 18 typed connections, 5 guided paths (not a simulation, no history) |
-| 07 | **WAVES** | Neural Signals & Electrophysiology | Neural signals, simulated EEG, and frequency analysis | **Available · M2** — synthetic signals, FFT/PSD, bands, spectrogram, filtering, history |
+| 06 | **NEUROSCAPE** | Neuroanatomy & Connectomics | Interactive exploration of brain anatomy and connectivity | **Available · M4** — 3D brain explorer: 10 regions, 18 typed connections, 5 guided paths, M13 NEUROATLAS keyboard/filter/tour enhancements (not a simulation, no history) |
+| 07 | **WAVES** | Neural Signals & Electrophysiology | Neural signals, simulated EEG, and frequency analysis | **Available · M2** — synthetic signals, FFT/PSD, bands, spectrogram, filtering, history; M8 Signal Lab multi-channel analysis |
 | 08 | **NEUROCHEM** | Molecular & Synaptic Neuroscience | Neurotransmitters, receptors, and synaptic communication | **Available · M4** — release–clearance–occupancy model, neurotransmitter profiles, receptor guide, history |
-| 09 | **DISCOVERY** | Research Methods & Reproducibility | Experiment design, simulation configuration, and reproducible research | In development · M5 |
-| 10 | **NEUROGUIDE** | Scientific Explanation & Reference | Scientific explanations, model interpretation, and research references | In development · M5 |
+| 09 | **DISCOVERY** | Research Methods & Reproducibility | Experiment design, simulation configuration, and reproducible research | **Available · M5** — Experiment Studio over the ten registered models: run, save, compare compatible experiments, export/import versioned JSON, Markdown and print-friendly reports; separate local library (24 max); M6 Parameter Lab, M9 NeuroChallenges, M10 Designer, M11 Compare, and M12 Report Studio |
+| 10 | **NEUROGUIDE** | Scientific Explanation & Reference | Scientific explanations, model interpretation, and research references | **Available · M5** — grounded guides for all ten models and ten laboratories, NEUROSCAPE atlas notes, searchable registry of 36 verified references; M6–M13 tool notes; no AI or network |
 
-"Available" means the experiment runs a registered model today. "In development" means only planned scope exists; the route opens an honest status page, not a fake tool.
+"Available" means the described functionality exists and its validation and tests pass. No laboratory is in development in NEUROVERSE 1.0. The M6–M13 research expansion lives inside the existing laboratories and DISCOVERY; proposed future directions are listed separately and are not implemented.
 
 ---
 
-## What exists in M4
+## What exists in M5
+
+**DISCOVERY — Experiment Studio (research methods and reproducibility)**
+
+- **Experiment design and execution.** A studio form captures title, research question or hypothesis, optional description, model selection from the ten registered models, actual schema parameters, model-specific initial conditions, and editable or derived timestep/duration. NEUROSCAPE is not listed because it is not a runnable model. Validation uses each model's existing validator and blocks Run with specific messages. Run calls the existing engine API for the selected model (`executeExperiment` in `src/experiments/catalog.ts`), stores real results, and keeps Run → Save as two explicit steps; nothing is saved until **Save experiment** is chosen.
+- **Separate experiment library.** `localStorage['neuroverse.experiments']` (schema 1, up to 24 saved experiments) is separate from `neuroverse.history` (unchanged: schema 1, 12 per model, 36 total). DISCOVERY never writes run history; saving or importing an experiment never changes per-lab history. Library actions: search, filter by laboratory and model, sort (newest, last executed, oldest, title A–Z), open report, compare, recompute, duplicate configuration into the studio without copying results, export JSON, and delete with confirmation. The library is local to the browser.
+- **Compatible comparison only.** Two records can be compared directly only when both are completed, use the same model ID and model version, and pass output schema checks. The comparison shows actual metrics, numeric summary deltas (B − A), differing configuration rows, and differences between stored chart series (labelled as compact stored points, not reruns). Different models or versions are refused with an explanation; no shared cross-model metric is invented.
+- **Versioned JSON export and import.** Export uses the `neuroverse.experiment` envelope with export schema 1, export timestamp, application version, engine spec version, and the complete record (configuration, provenance, summary, compact output, reference IDs, limitations). Import parses JSON as data only, validates strictly, and never executes a model automatically. Valid imports are labelled **Imported · not recomputed**; recomputation happens only on explicit **Recompute**, which runs the current engine and labels the record **Recomputed**. Files from unavailable models or model versions are preserved as **Archived** records: their stored results stay visible, recompute and duplicate are disabled, and reports repeat the archive caveat. Malformed or tampered files are rejected with explicit errors.
+- **Grounded reports.** Each saved experiment opens an A–G report built from stored values only: A Experiment identity, B Model information, C Methods, D Results (actual metrics, stored charts, summary JSON), E Interpretation (model-grounded statements with an explicit observation-versus-interpretation note), F Limitations, G References (resolved verified references with DOI/URL links only when recorded). Reports can be downloaded or copied as Markdown, exported as JSON, and printed via **Print / Save PDF** using print styles that hide application chrome. Reports state plainly that they are computational learning artifacts, not peer-reviewed research papers, and make no claim of scientific validation.
+- **Reproducibility warnings.** The studio, library, and report warn when a record is imported, archived, recomputed, seeded (repeats on the same runtime, not guaranteed bit-identical across platforms), or stored under a different application or engine specification version.
+
+**NEUROVERSE 1.0 — M6–M13 research expansion**
+
+- **M6 PARAMETER LAB (DISCOVERY).** One-dimensional sweeps over an explicit allowlist of scientifically meaningful numeric parameters for all ten registered models (model version, range, unit, precision, constraints, supported metrics, and interpretation notes). Every point calls the real existing engine adapter with all other parameters fixed and an explicit seed policy. At most 25 points per sweep; validated ranges, duplicates/integer checks, progress, cancellation, actual-result charts and tables with no interpolation, finite-difference sensitivity with stated methods and limits, and versioned export/import. Saved sweeps live in a separate `neuroverse.sweeps` store (schema 1, up to 24) and never write history or the experiment library. Two-dimensional sweeps are not implemented. Details: [docs/experiments/research-tools.md](docs/experiments/research-tools.md).
+- **M7 NEURAL NETWORK PLAYGROUND (NEUROSYNTH).** Visualises the actual feedforward network architecture (1–4 inputs, 1–8 hidden units, 1–4 outputs; tanh or sigmoid), weighted connections, forward activations and pre-activations, prediction, target, MSE loss, analytic gradients, weight updates, and epoch-by-epoch training. Users can edit supported training inputs, step or train one/all epochs, inspect neurons and connections by pointer or keyboard focus, and read explicit comparisons with the spike-based LIF network and rate-versus-timing demonstrations. It is not a network editor, does not add a model, and writes no history.
+- **M8 NEURAL SIGNAL LAB (WAVES).** Tabs inside WAVES add two to four independently configurable synthetic channels (frequency components, amplitude, phase, seeded noise), sample rate, duration, window, optional weighted mixing, channel comparison, windowed FFT amplitude/PSD, band summaries, spectrogram comparison, zero-phase filtering, seeded noise experiments, and an educational synthetic event-related averaging demonstration. All data are clearly labelled synthetic; sampling, Nyquist, resolution, windowing, leakage, filtering, and averaging limits are stated. Signal Lab does not write history.
+- **M9 NEUROCHALLENGES (DISCOVERY tab and `/challenges`).** Eight guided challenges — Make the Neuron Fire, Discover the STDP Window, Recover the Memory, Decode the Decision, Restore Circuit Balance, Recover the Signal, Explore Neurotransmitter Clearance, and Train the Network — validate actual engine outputs through explicit objective functions, record attempts/completion/reset/revisit in a separate local store (`neuroverse.challenges`, schema 1), unlock explanations after attempts, and link to relevant laboratories, NEUROGUIDE entries, and verified references. No leaderboard or fabricated activity is shown.
+- **M10 EXPERIMENT DESIGNER (DISCOVERY).** Guides a research question, hypothesis, background, registered model, allowlisted independent variable, range, planned studio value, dependent variable/metric, controlled variables, initial conditions, seed policy, planned analysis, and expected limitations into a versioned protocol (`neuroverse.protocols`, schema 1, up to 24). Valid plans can prepopulate Experiment Studio configuration without running a model or copying results, and export as Markdown or `neuroverse.protocol` JSON. A protocol is a plan, not proof of a hypothesis.
+- **M11 COMPARISON STUDIO (DISCOVERY).** Keeps M5 compatible same-model experiment comparison and adds explicit refusal for incompatible experiments and sweeps. Sweeps compare only when model, version, swept parameter, sampled grid, and metric schema match; results show configuration, seed, and provenance differences, paired deltas, and range summaries labelled as derived statistics, with warnings for imported records, differing seeds, and differing app versions. Cross-model comparison is not implemented and no shared metric is invented.
+- **M12 RESEARCH REPORT STUDIO (DISCOVERY).** Keeps the M5 A–G report as the base and optionally appends H research protocol, I comparison and derived statistics, J related sweeps, and K analyst notes. Original computed, imported, recomputed, and derived values stay distinct; provenance is preserved; Markdown and extended `neuroverse.research-report` JSON export are supported; reports state they are not peer-reviewed research.
+- **M13 NEUROATLAS (NEUROSCAPE).** Adds keyboard-accessible region selection (arrow/Home/End), incoming/outgoing/reciprocal connection grouping, connection-type filters with counts, step-through guided tours with prev/next and arrow keys, directional arrows, and contextual links to related models, laboratories, DISCOVERY tools, and NEUROGUIDE. The existing 10 regions, 18 connections, three connection classifications, lazy 3D viewer, and non-3D fallback are preserved; no anatomical classification changed.
+
+**NEUROGUIDE — Scientific Companion (scientific explanation and reference)**
+
+- **Grounded and deterministic.** No chatbot, AI service, network call, or API key. All content is local curated data (`src/neuroguide/`) plus live imports of actual model metadata, actual NEUROSCAPE anatomy data, and the verified reference registry. Nothing is generated at runtime from user text.
+- **Model guides for all ten registered models.** Each guide covers concept and biological/computational meaning, equations, variables and units, assumptions, numerical method, outputs and how to read them, every configurable parameter from the actual schema with default, range/options, scientific meaning, direction notes with caveats, limitations from registered metadata, and verified references. Model guide search filters the ten-item index.
+- **Laboratory concepts for all ten laboratories.** Contextual questions and answers for every laboratory, including DISCOVERY's workflow and reproducibility rules and NEUROGUIDE's own provenance. NEUROSCAPE is labelled an explorer, not a simulation model. Every laboratory workspace header has a contextual **Guide** link to `/labs/neuroguide?lab=<labId>` (hidden inside NEUROGUIDE).
+- **NEUROSCAPE atlas guide.** Region and connection explanations come directly from `src/research/brainAnatomy.ts`: 10 regions and 18 typed connections, with type definitions, endpoints, direction, incident connections, nuance notes, and verified references. `/labs/neuroguide?region=<id>` and `?connection=<id>` open actual registry records.
+- **References.** A searchable registry view lists all 36 verified references, grouped into research literature and books/reference texts, with links only for verified DOIs or URLs. Unresolved IDs, if any, are shown as unresolved, never as verified sources.
+- **Deep links.** `/labs/neuroguide?model=<modelId>`, `?lab=<labId>`, `?section=labs|atlas|references`, `?region=<id>`, and `?connection=<id>` are supported. DISCOVERY links its selected model to its NEUROGUIDE guide and reports link to the model note.
 
 **NEUPATH — NEUROPATH, NEUROSCAPE, NEUROCHEM**
 
@@ -54,27 +83,29 @@ One workspace with a three-section switcher: **Artificial network**, **Spiking n
 - **Parameter exploration.** Drift rate, noise magnitude, boundary separation, starting point, non-decision time, trial count, timestep (0.1–5 ms), maximum duration (100–10 000 ms), and seed are editable with inline validation. With \(\sigma = 0\) no random numbers are drawn: the run is deterministic, `seedUsed` is `null`, and the seed is marked unused. Step limits guard against runaway runs (at most 100 000 steps per trial and 2 000 000 steps in total).
 - **Reproducibility.** Seeded runs record `randomness: 'seeded'` with the seed; zero-noise runs record `'deterministic'`. Results are reproducible on the same runtime and are not claimed to be bit-for-bit identical across platforms. Every run builds a reproducibility record and is kept in local history; reopening recomputes the run and compares the stored summary.
 
-**Preserved from M0–M3**
+**Preserved from M0–M4**
 
 - NEUROGENESIS (LIF neuron), MEMORA (STDP studio, Hopfield associative memory, memory research notes), NEUROSYNTH (artificial network, spiking network, rate vs timing), COGNITION (DDM), and WAVES (synthetic signals, FFT/PSD, bands, spectrogram, filtering) are unchanged in behaviour.
-- **One shared history store** (`localStorage['neuroverse.history']`, schema version 1): entries are discriminated by model and laboratory, validated with each model's own validators, and capped at **12 per model and 36 in total** (so eight open laboratories hold at most 12 records per each of the ten models, 36 total; NEUROSCAPE has no model and writes nothing). Existing LIF, MEMORA, NEUROSYNTH, COGNITION, and WAVES entries are preserved, including legacy entries without the discriminant fields.
+- **One shared history store** (`localStorage['neuroverse.history']`, schema version 1): entries are discriminated by model and laboratory, validated with each model's own validators, and capped at **12 per model and 36 in total** (so seven model laboratories hold at most 12 records per each of the ten models, 36 total; NEUROSCAPE has no model and writes nothing, and the DISCOVERY experiment library is a separate store). Existing LIF, MEMORA, NEUROSYNTH, COGNITION, WAVES, NEUPATH, and NEUROCHEM entries are preserved, including legacy entries without the discriminant fields.
 - **Ten registered models** (all v1.0.0): `neurogenesis-lif`, `memora-stdp`, `memora-hopfield`, `neurosynth-artificial-network`, `neurosynth-spiking-network`, `neurosynth-rate-vs-timing`, `cognition-ddm`, `neuropath-basal-ganglia`, `neurochem-release-occupancy`, and `waves-synthetic-spectrum`. Models register themselves lazily from the workspace chunk that owns them (`register<Lab>Models()`), so opening NEUROGENESIS never downloads NEUROSYNTH, NEUROPATH, or NEUROCHEM code. NEUROSCAPE registers no model.
 - **36 verified research references** (19 from M0, 8 added for M2, 5 added for M3, and 4 added and checked for M4: `albin-1989`, `delong-1990`, `gerfen-surmeier-2011`, and `purves-neuroscience`; M4 models and NEUROSCAPE also cite existing checked entries such as `kandel-2021`, `destexhe-1994`, `gerstner-2014`, and `dayan-abbott-2001`).
 - The shared history panel header states the actual policy: **up to 12 kept per model · 36 total**.
 - The MEMORA STDP pair table has a compact mobile list layout at widths below the `md` breakpoint; the desktop table is kept at `md` and wider. Both show the same pair information.
-- M0 foundation retained: landing, discovery, workspace shell, laboratory switcher, theme control, mobile bottom dock, honest status pages for the two laboratories in development (DISCOVERY and NEUROGUIDE), science/research/about/documentation pages, draft legal pages, light/dark themes, reduced-motion support, and no horizontal page overflow at 360, 390, 430, 768, and 1280 px.
+- M0 foundation retained: landing, discovery, workspace shell, laboratory switcher, theme control, mobile bottom dock, science/research/about/documentation pages, draft legal pages, light/dark themes, reduced-motion support, and no horizontal page overflow at 360, 390, 430, 768, and 1280 px.
 
 **Not built yet (by design)**
 
-- DISCOVERY and NEUROGUIDE remain in development (planned for M5).
-- No rhythmic-loop experiment, Parkinson's disease model, or clinical interpretation in NEUROPATH; M4 ships one reduced rate circuit with an educational scope and cautious wording.
+- No cloud sync, accounts, backend, database, or external AI service. DISCOVERY export/import and Markdown download apply to saved experiment records only; per-lab run history has no export/import. Reports use the browser print dialog for PDF output; no PDF library is bundled.
+- No cross-model or cross-version comparison in DISCOVERY; incompatible selections are refused with an explanation.
+- No generated or AI-written explanations in NEUROGUIDE; content is curated and deterministic.
+- No rhythmic-loop experiment, Parkinson's disease model, or clinical interpretation in NEUROPATH; M5 ships the same reduced rate circuit with an educational scope and cautious wording.
 - No learning or plasticity in the basal ganglia circuit, no spiking or oscillatory dynamics, and no anatomy or patient data.
 - No connectome, scan viewer, or tractography in NEUROSCAPE; the explorer has 10 schematic regions and 18 typed curated connections, not whole-brain coverage.
 - No drug, dose, pharmacokinetic, or receptor-kinetics model in NEUROCHEM; the transmission model is a single release pulse with first-order clearance and equilibrium occupancy in arbitrary units.
-- No learning in spiking networks, coding-efficiency sweeps, competing evidence accumulators, or attention/gain modulation; these are planned for M6.
-- No Jansen–Rit cortical column model, sampling/windowing sweeps, pattern-capacity sweeps, or excitatory–inhibitory circuits; these are planned for M6. The Jansen–Rit reference in the registry is tagged for that future WAVES model and is not used by WAVES today.
+- No two-dimensional parameter sweeps, no Web Worker execution, and no cross-model comparison; sweeps and comparisons stay within compatible same-model records.
+- No Jansen–Rit cortical column model, excitatory–inhibitory circuits, learning in spiking networks, or additional model equations; earlier roadmap ideas remain proposed future directions and are not part of NEUROVERSE 1.0. The Jansen–Rit reference in the registry is tagged for a future WAVES model and is not used today.
+- NeuroChallenges progress, protocol storage, and sweep storage are local to this browser and separate from per-lab history; no accounts, leaderboard, or cloud sync exists.
 - No triplet, nearest-neighbour, or weight-dependent STDP variants; only the documented pair rule and all-to-all protocol are implemented.
-- No export/import of records, accounts, cloud sync, backend, database, or external AI service.
 - No Web Workers; all current runs complete synchronously.
 - No clinical EEG, patient data, or diagnostic interpretation; artificial networks are not presented as models of the brain, drift-diffusion simulations are not data from participants, and NEUROPATH is not a model of Parkinson's disease.
 
@@ -86,14 +117,14 @@ One workspace with a three-section switcher: **Artificial network**, **Spiking n
 - **Vite 8** for development and production builds
 - **Tailwind CSS v4** with CSS-first design tokens
 - **React Router 7** (data router, lazy routes)
-- **Zustand 5** for lightweight state (persisted preferences, persisted local experiment history, ephemeral workspace state)
+- **Zustand 5** for lightweight state (persisted preferences, persisted local experiment history, separate persisted DISCOVERY experiment library, ephemeral workspace state)
 - **Three.js** + **React Three Fiber 9** for spatial visualizations, loaded only on demand
 - **D3 scales** (`d3-scale`) for scientific plot axes
 - **Fontsource**: Instrument Serif, DM Sans, IBM Plex Mono (self-hosted)
 - **Vitest 5** + Testing Library for unit and integration tests
-- **Playwright** for browser smoke tests
+- **Playwright** for browser end-to-end tests (M0–M5 smoke/regression and M6–M13 expansion, responsive, keyboard, and theme checks)
 
-No dependencies were added in M2, M3, or M4. The FFT, STFT spectrogram, filter, STDP rule, Hopfield network, artificial network and backpropagation, spiking network, rate/timing comparison, drift diffusion model, basal ganglia rate circuit, release–clearance–occupancy model, and the NEUROSCAPE region and connection data are implemented in the project's own pure TypeScript modules (Three.js and React Three Fiber were already project dependencies and are reused by the lazy NEUROSCAPE viewer).
+No dependencies were added in M2, M3, M4, M5, or M6–M13. The FFT, STFT spectrogram, filter, STDP rule, Hopfield network, artificial network and backpropagation, spiking network, rate/timing comparison, drift diffusion model, basal ganglia rate circuit, release–clearance–occupancy model, the DISCOVERY experiment layer, the NEUROGUIDE content layer, and the NEUROSCAPE region and connection data are implemented in the project's own pure TypeScript modules (Three.js and React Three Fiber were already project dependencies and are reused by the lazy NEUROSCAPE viewer).
 
 ---
 
@@ -152,19 +183,26 @@ src/
                          Reserved for future model modules
   research/       Reference registry (36 entries), brainAnatomy.ts (NEUROSCAPE data), neurotransmitterProfiles.ts,
                   principles, roadmap
+  experiments/    M5 DISCOVERY layer: experiment types, model adapters (catalog.ts), execute/recompute,
+                  compatible comparison, versioned JSON import/export with validation, report builder
+  neuroguide/     M5 NEUROGUIDE content layer: model guides, laboratory guides (curated data modules)
   laboratories/   Shared laboratory registry + neurogenesis/, memora/, neurosynth/, cognition/, waves/,
                   neuropath/, neuroscape/ (workspace + lazy BrainViewer3D), neurochem/ workspaces,
-                  controls, notes, and per-lab model registration
-  stores/         Preference store, shared experiment history store + historyCodecs.ts, workspace store
+                  controls, notes, and per-lab model registration; discovery/ (Experiment Studio,
+                  library, report view, parameter fields); neuroguide/ (Scientific Companion workspace,
+                  NEUROSCAPE atlas guide, reference list)
+  stores/         Preference store, shared experiment history store + historyCodecs.ts, separate
+                  DISCOVERY experiment library store (neuroverse.experiments), workspace store
   services/       Theme resolution and document application
   hooks/          useTheme, useMediaQuery, useReducedMotion, usePageTitle
-  experiments/    Reserved for experiment definitions
   types/          Shared domain types (laboratories)
-  utils/          Deterministic PRNG (mulberry32), citation formatting, class names
+  utils/          Deterministic PRNG (mulberry32), citation formatting, shared formatting helpers, class names
 docs/
   architecture/   overview.md, model-extension-pattern.md
   design/         design-system.md
-  science/        scientific-integrity.md, lif-neuron-model.md, stdp-model.md,
+  experiments/    experiment-schema.md, reproducibility.md
+  neuroguide/     scientific-companion.md
+  science/        scientific-integrity.md, model-catalog.md, lif-neuron-model.md, stdp-model.md,
                   associative-memory.md, synthetic-neural-signals.md,
                   neurosynth-artificial-network.md, neurosynth-spiking-network.md,
                   rate-vs-spike-coding.md, drift-diffusion-model.md,
@@ -173,14 +211,18 @@ docs/
 tests/
   unit/           LIF, STDP, Hopfield, WAVES, artificial network, spiking network, rate/timing, DDM,
                   basal ganglia, NEUROCHEM, brain anatomy, neurotransmitter profiles,
-                  history codecs, registries, references, theme
-  integration/    Routing, navigation, accessibility, mobile navigation, eight workspaces
-  e2e/            Playwright smoke tests (desktop, mobile, responsive widths)
+                  history codecs, registries, references, theme, experiments (catalog, import/export,
+                  report), NEUROGUIDE
+  integration/    Routing, navigation, accessibility, mobile navigation, ten workspaces
+  e2e/            Playwright smoke tests (desktop, mobile, responsive widths) and M5 DISCOVERY/
+                  NEUROGUIDE flows
 ```
 
 Key decisions:
 
 - **One registry for laboratories.** Navigation, discovery, the mobile dock, and status pages all read the same definitions.
+- **One experimental layer over the real engines.** DISCOVERY model adapters (`src/experiments/catalog.ts`) describe how to read each model's actual parameters, settings, seed, metrics, stored series, and interpretation rules. Execution and recomputation call the existing engine APIs; DISCOVERY adds no model equations. The experiment library (`neuroverse.experiments`, schema 1, 24 saved experiments) is separate from run history (`neuroverse.history`, schema 1, 12 per model, 36 total).
+- **Grounded, deterministic guidance.** NEUROGUIDE content lives in typed data modules plus live imports of model metadata, NEUROSCAPE anatomy data, and the verified reference registry. It makes no network calls, uses no AI service, and never invents a reference or a result.
 - **One sample, honest everywhere.** A laboratory is marked available only after its engine, numerical tests, documentation, references, workspace tests, and browser tests pass. Plots show computed samples only, and any control change marks old results outdated.
 - **Contracts before engine.** The M0 `SimulationModel` contract is unchanged. M3 models were added as pure engine modules with typed helpers and compact summaries; the spiking network reuses the LIF engine rather than duplicating it.
 - **Lazy per-laboratory registration and code splitting.** Each workspace registers its own models (`register<Lab>Models()`) when its lazy chunk loads. There is no shared `LaboratoryPage` chunk holding all workspaces; the shared registry chunk contains only the model registry, history codecs, and small parameter/validation modules. The `lif` chunk is shared between NEUROGENESIS and NEUROSYNTH. Opening one laboratory never loads another laboratory's workspace or simulation code; Three.js loads only when the NEUROGENESIS spatial reference view or the NEUROSCAPE 3D viewer mounts.
@@ -276,7 +318,7 @@ Full policy: [docs/science/scientific-integrity.md](docs/science/scientific-inte
 | **M2** | MEMORA (STDP studio, Hopfield associative memory, research notes) and WAVES (synthetic signals, FFT/PSD, bands, spectrogram, filtering) | Complete |
 | **M3** | NEUROSYNTH (artificial feedforward network, current-based spiking network, rate vs timing) and COGNITION (drift diffusion model), documentation, local history for all M3 runs | Complete |
 | **M4** | NEUPATH: NEUROPATH (reduced basal ganglia rate circuit), NEUROSCAPE (3D brain anatomy and connectivity explorer), NEUROCHEM (release–clearance–occupancy model with neurotransmitter profiles and receptor guide), documentation, local history for both new models | Complete |
-| **M5** | DISCOVERY (experiment designer, export) and NEUROGUIDE (model notes, guided interpretation) | Planned |
+| **M5** | DISCOVERY (Experiment Studio, separate 24-record experiment library, compatible comparison, versioned JSON export/import with strict validation and archived unavailable versions, recomputation, Markdown and print-friendly A–G reports) and NEUROGUIDE (deterministic guides for all ten models and ten laboratories, NEUROSCAPE atlas notes, searchable verified references, contextual Guide links) | Complete |
 | **M6** | Extended models: excitatory–inhibitory balance and recurrent spiking circuits in NEUROGENESIS, Jansen–Rit cortical column and alpha rhythm plus sampling/windowing sweeps in WAVES, pattern-capacity and interference sweeps in MEMORA, learning in spiking networks and coding-efficiency sweep in NEUROSYNTH, competing accumulators and attention/gain modulation in COGNITION | Planned |
 
 ---
@@ -285,9 +327,13 @@ Full policy: [docs/science/scientific-integrity.md](docs/science/scientific-inte
 
 - [README.md](README.md) — this file
 - [docs/architecture/overview.md](docs/architecture/overview.md) — layers, routes, state, types, registries, testing
-- [docs/architecture/model-extension-pattern.md](docs/architecture/model-extension-pattern.md) — how scientific models are added, with LIF, STDP, Hopfield, WAVES, the four M3 models, and both M4 models as worked examples
+- [docs/architecture/model-extension-pattern.md](docs/architecture/model-extension-pattern.md) — how scientific models are added, with LIF, STDP, Hopfield, WAVES, the four M3 models, and both M4 models as worked examples (M5 adds no new model)
 - [docs/design/design-system.md](docs/design/design-system.md) — visual identity, tokens, components, motion, accessibility
-- [docs/science/scientific-integrity.md](docs/science/scientific-integrity.md) — scientific rules every laboratory must follow, reference verification table, M1–M4 compliance
+- [docs/science/scientific-integrity.md](docs/science/scientific-integrity.md) — scientific rules every laboratory must follow, reference verification table, M1–M5 compliance
+- [docs/experiments/experiment-schema.md](docs/experiments/experiment-schema.md) — M5 experiment record schema, separate library storage, validation and provenance rules
+- [docs/experiments/reproducibility.md](docs/experiments/reproducibility.md) — reproducibility rules, JSON export envelope, import safety, compatible comparison, report contents and print output
+- [docs/neuroguide/scientific-companion.md](docs/neuroguide/scientific-companion.md) — NEUROGUIDE content sources, model and laboratory guides, NEUROSCAPE atlas notes, references policy
+- [docs/science/model-catalog.md](docs/science/model-catalog.md) — all ten registered models at a glance: IDs, versions, equations, settings, outputs, guides
 - [docs/science/lif-neuron-model.md](docs/science/lif-neuron-model.md) — LIF equations, numerical method, protocols, output format, history, tests, limitations
 - [docs/science/stdp-model.md](docs/science/stdp-model.md) — pair-based STDP equations, defaults, pairing convention, clipping, reproducibility, tests, limitations
 - [docs/science/associative-memory.md](docs/science/associative-memory.md) — Hopfield architecture, equations, energy guarantee, seeded corruption, metrics, limits vs human memory
@@ -304,7 +350,7 @@ Full policy: [docs/science/scientific-integrity.md](docs/science/scientific-inte
 
 ## Verification
 
-M4 was verified with `npm run typecheck`, **295 Vitest unit and integration tests across 31 files** (228 unit in 20 files, 67 integration in 11 files), a production build, and **22 Playwright browser tests** at desktop (1280 × 900), mobile (390 × 844), and responsive widths 360, 390, 430, 768, and 1280 px (including console-error and horizontal-overflow checks for all eight open laboratories, lazy-chunk isolation, 3D viewer behaviour, and history wording). See `docs/architecture/overview.md` for the test inventory and the individual science notes for numerical test coverage.
+M5 was verified with `npm run typecheck`, **331 Vitest unit and integration tests across 37 files** (256 unit in 24 files, 75 integration in 13 files), a production build, and **33 Playwright browser tests across 2 files** (22 smoke + 11 M5) at desktop (1280 × 900), mobile (390 × 844), and responsive widths 360, 390, 430, 768, and 1280 px. The browser checks cover DISCOVERY Studio configuration, validation, execution, saving, reports, Markdown download and copy, print media, library search/filter/sort, compatible and refused comparisons, JSON export/import, explicit recomputation, archived records, duplicate/delete, seeded provenance warnings, NEUROGUIDE model, laboratory, NEUROSCAPE atlas and references views, contextual Guide links, keyboard and theme behaviour, lazy-chunk isolation and Three.js isolation, console errors, and horizontal overflow for all ten laboratories. See `docs/architecture/overview.md` for the test inventory and the individual science notes for numerical test coverage.
 
 ---
 

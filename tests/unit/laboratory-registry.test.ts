@@ -63,13 +63,13 @@ describe('laboratory registry', () => {
       for (const experiment of laboratory.plannedExperiments) {
         expect(experiment.title.trim().length).toBeGreaterThan(0);
         expect(experiment.description.trim().length).toBeGreaterThan(20);
-        expect(experiment.milestone).toMatch(/^M\d+$/);
+        expect(experiment.milestone).toMatch(/^(M\d+|Future)$/);
       }
       expect(['available', 'preview', 'in-development']).toContain(laboratory.availability);
     }
   });
 
-  it('marks NEUROGENESIS, MEMORA, NEUROSYNTH, COGNITION, NEUROPATH, NEUROSCAPE, WAVES, and NEUROCHEM as available', () => {
+  it('marks all ten laboratories as available, including the M5 DISCOVERY and NEUROGUIDE integration laboratories', () => {
     const available = listLaboratoriesByAvailability('available');
     expect(available.map((laboratory) => laboratory.id)).toEqual([
       'neurogenesis',
@@ -80,6 +80,8 @@ describe('laboratory registry', () => {
       'neuroscape',
       'waves',
       'neurochem',
+      'discovery',
+      'neuroguide',
     ]);
     expect(getOpenLaboratory()?.id).toBe('neurogenesis');
     const byId = new Map(available.map((laboratory) => [laboratory.id, laboratory]));
@@ -121,31 +123,33 @@ describe('laboratory registry', () => {
       expect(laboratory.integrityNote).toBeTruthy();
     }
     for (const experiment of byId.get('memora')?.plannedExperiments ?? []) {
-      expect(experiment.milestone).toBe('M6');
+      expect(experiment.milestone).toBe('Future');
     }
     for (const experiment of byId.get('waves')?.plannedExperiments ?? []) {
-      expect(experiment.milestone).toBe('M6');
+      expect(experiment.milestone).toBe('Future');
     }
     for (const experiment of byId.get('neurosynth')?.plannedExperiments ?? []) {
-      expect(experiment.milestone).toBe('M6');
+      expect(experiment.milestone).toBe('Future');
     }
     for (const experiment of byId.get('cognition')?.plannedExperiments ?? []) {
-      expect(experiment.milestone).toBe('M6');
+      expect(experiment.milestone).toBe('Future');
     }
-    for (const id of ['neuropath', 'neuroscape', 'neurochem'] as const) {
+    for (const id of ['neuropath', 'neuroscape', 'neurochem', 'discovery', 'neuroguide'] as const) {
       for (const experiment of byId.get(id)?.plannedExperiments ?? []) {
-        expect(experiment.milestone, `${id}: ${experiment.title}`).toBe('M6');
+        expect(experiment.milestone, `${id}: ${experiment.title}`).toBe('Future');
       }
     }
+    expect(byId.get('discovery')?.milestone).toBe('M5');
+    expect(byId.get('discovery')?.statusSummary).toMatch(/experiment studio/i);
+    expect(byId.get('discovery')?.statusSummary).toMatch(/ten registered models/i);
+    expect(byId.get('discovery')?.integrityNote).toMatch(/never executed automatically/i);
+    expect(byId.get('neuroguide')?.milestone).toBe('M5');
+    expect(byId.get('neuroguide')?.statusSummary).toMatch(/ten registered models/i);
+    expect(byId.get('neuroguide')?.statusSummary).toMatch(/no AI service/i);
+    expect(byId.get('neuroguide')?.integrityNote).toMatch(/never provide medical/i);
+    expect(byId.get('neuroscape')?.description).toMatch(/not a simulation model/i);
     expect(listLaboratoriesByAvailability('preview')).toHaveLength(0);
-
-    const upcoming = listLaboratoriesByAvailability('in-development');
-    expect(upcoming).toHaveLength(2);
-    expect(upcoming.map((laboratory) => laboratory.id)).toEqual(['discovery', 'neuroguide']);
-    for (const laboratory of upcoming) {
-      expect(laboratory.statusSummary).toBeUndefined();
-      expect(laboratory.integrityNote).toBeTruthy();
-    }
+    expect(listLaboratoriesByAvailability('in-development')).toHaveLength(0);
   });
 
   it('keeps availability labels honest about what exists', () => {

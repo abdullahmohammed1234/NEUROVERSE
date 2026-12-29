@@ -49,6 +49,7 @@ import {
   windowLabel,
 } from './format';
 import { WavesControls } from './WavesControls';
+import { SignalLab } from './SignalLab';
 import {
   isWavesHistoryEntry,
   useExperimentHistoryStore,
@@ -259,7 +260,7 @@ function WavesRunRecord({ run, isStale }: { run: CompletedWavesRun | null; isSta
  */
 registerWavesModels();
 
-export function WavesWorkspace() {
+function WavesWorkbench() {
   const [params, setParams] = useState<WavesParameters>(() => defaultParameters());
   const [zoom, setZoom] = useState<number | null>(null);
   const [spectrumMode, setSpectrumMode] = useState<SpectrumMode>('amplitude');
@@ -933,11 +934,11 @@ export function WavesWorkspace() {
           <ReferenceList referenceIds={wavesModel.references} className="mt-3" />
 
           <div className="mt-7 rounded-sm border border-line bg-paper px-4 py-3.5">
-            <p className="label-mono text-muted">Planned for a later milestone · M6</p>
+            <p className="label-mono text-muted">Proposed future direction · not implemented</p>
             <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-              Alpha rhythm from coupled cortical columns (Jansen–Rit model): a biophysical population
-              model is planned for M6. WAVES at M2 contains only the synthetic sinusoidal generator
-              and spectral analysis workbench described here.
+              Alpha rhythm from coupled cortical columns (Jansen–Rit model): this biophysical population
+              model remains a future proposal. WAVES contains only the synthetic sinusoidal generator,
+              spectral analysis workbench, and M8 synthetic Signal Lab described here.
             </p>
             <ReferenceList referenceIds={['jansen-rit-1995']} className="mt-3" />
           </div>
@@ -1014,6 +1015,50 @@ export function WavesWorkspace() {
         sidePanelTitle="Run record"
         explanation={explanation}
       />
+    </div>
+  );
+}
+
+/** WAVES shell: M2 spectral workbench and M8 multi-channel Signal Lab. */
+export function WavesWorkspace() {
+  const [mode, setMode] = useState<'workbench' | 'signal-lab'>('workbench');
+  return (
+    <div data-testid="waves-workspace">
+      <div className="border-b border-line bg-raised print:hidden" data-print-hide>
+        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <p className="label-mono text-muted">WAVES · Synthetic neural signals · Spectral workbench and M8 Signal Lab</p>
+          <nav aria-label="WAVES sections" className="flex flex-wrap gap-1 rounded-sm border border-line bg-paper p-1">
+            {([
+              { id: 'workbench', label: 'Spectral workbench' },
+              { id: 'signal-lab', label: 'Signal Lab' },
+            ] as const).map((item) => {
+              const selected = mode === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setMode(item.id)}
+                  className={cn(
+                    'min-h-9 rounded-xs px-3 text-sm transition-colors',
+                    selected ? 'bg-ink font-medium text-paper' : 'text-ink-soft hover:bg-deep hover:text-ink',
+                  )}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+      </div>
+      {mode === 'signal-lab' ? (
+        <div>
+          <h1 className="sr-only">WAVES Neural Signal Lab</h1>
+          <SignalLab />
+        </div>
+      ) : (
+        <WavesWorkbench />
+      )}
     </div>
   );
 }

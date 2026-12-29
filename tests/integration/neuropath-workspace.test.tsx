@@ -205,7 +205,7 @@ describe('NEUROPATH workspace', () => {
     expect(entry.record.initialConditions).toEqual({ restingActivity: 0 });
     expect(entry.record.laboratoryId).toBe('neuropath');
     expect(entry.record.experimentId).toBe('neuropath-n01-basal-ganglia');
-    expect(entry.record.appVersion).toBe('0.5.0');
+    expect(entry.record.appVersion).toBe('1.0.0');
     expect(entry.record.parameters).toEqual(DEFAULT_BASAL_GANGLIA_PARAMETERS);
     expect(entry.record.settings).toEqual(DEFAULT_BASAL_GANGLIA_SETTINGS);
     expect(entry.summary).toEqual(expected);

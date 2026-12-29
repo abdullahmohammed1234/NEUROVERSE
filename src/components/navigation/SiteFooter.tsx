@@ -6,6 +6,7 @@ const FOOTER_GROUPS = [
     title: 'Explore',
     links: [
       { to: '/laboratories', label: 'Laboratories' },
+      { to: '/challenges', label: 'NeuroChallenges' },
       { to: '/science', label: 'Science' },
       { to: '/labs/neurogenesis', label: 'NEUROGENESIS workspace' },
       { to: '/labs/memora', label: 'MEMORA workspace' },
@@ -31,7 +32,7 @@ const FOOTER_GROUPS = [
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-line bg-paper">
+    <footer className="border-t border-line bg-paper print:hidden" data-print-hide>
       <div className="mx-auto w-full max-w-[1240px] px-5 py-12 sm:px-8 sm:py-16">
         <div className="grid gap-10 md:grid-cols-[1.5fr_1fr_1fr_0.8fr]">
           <div>
@@ -48,7 +49,7 @@ export function SiteFooter() {
               An interactive computational neuroscience laboratory. Built as an independent student
               project for neuroscience education and reproducible exploration.
             </p>
-            <p className="label-mono mt-5 text-muted">M3 · Five laboratories open</p>
+            <p className="label-mono mt-5 text-muted">M6–M13 · Research expansion · Ten laboratories open</p>
           </div>
 
           {FOOTER_GROUPS.map((group) => (
@@ -72,7 +73,7 @@ export function SiteFooter() {
 
         <div className="mt-12 flex flex-col gap-2 border-t border-line pt-6 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
           <p>© 2026 NEUROVERSE. For education and research. Not a medical device.</p>
-          <p className="font-mono">Version 0.5.0 · Milestone M4</p>
+          <p className="font-mono">Version 1.0.0 · Milestones M6–M13</p>
         </div>
       </div>
     </footer>

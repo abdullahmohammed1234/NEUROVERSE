@@ -9,7 +9,7 @@ export function PublicLayout() {
   return (
     <div className="flex min-h-dvh flex-col bg-paper">
       <ScrollToTop />
-      <a href="#main-content" className="skip-link">
+      <a href="#main-content" className="skip-link print:hidden" data-print-hide>
         Skip to content
       </a>
       <SiteHeader />

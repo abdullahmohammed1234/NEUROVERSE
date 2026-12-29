@@ -67,7 +67,7 @@ export default function TermsPage() {
         </dl>
 
         <p className="mt-12 border-t border-line pt-6 font-mono text-xs text-muted">
-          Draft · Last updated December 2026 · Version 0.5 (M4)
+          Draft · Last updated December 2026 · Version 1.0.0 (M6–M13)
         </p>
       </div>
     </>

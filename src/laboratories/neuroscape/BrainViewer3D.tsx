@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { CatmullRomCurve3, SphereGeometry, TubeGeometry, Vector3 } from 'three';
+import { CatmullRomCurve3, ConeGeometry, Quaternion, SphereGeometry, TubeGeometry, Vector3 } from 'three';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useTheme } from '@/hooks/useTheme';
 import {
@@ -12,6 +12,7 @@ import {
   type BrainRegionId,
 } from '@/research';
 import { clamp } from '@/utils/random';
+import { regionConnectionDirection } from './atlasHelpers';
 
 /**
  * NEUROSCAPE — lightweight 3D brain schematic, loaded lazily so Three.js
@@ -105,20 +106,26 @@ interface EdgeModel {
   readonly geometry: TubeGeometry;
   readonly colorKey: 'jade' | 'signal' | 'muted';
   readonly selected: boolean;
+  readonly emphasis: 'selected' | 'outgoing' | 'incoming' | 'reciprocal' | 'default';
+  readonly arrowGeometry: ConeGeometry | null;
+  readonly arrowPosition: readonly [number, number, number] | null;
+  readonly arrowQuaternion: Quaternion | null;
 }
 
 function edgeSignatureFor(
   highlightedConnectionIds: readonly string[],
   selectedConnectionId: string | null,
+  selectedRegionId: BrainRegionId | null,
 ): string {
   const ids = new Set<string>(highlightedConnectionIds);
   if (selectedConnectionId) ids.add(selectedConnectionId);
-  return [...ids].sort().join('|');
+  return `${ids.size > 0 ? [...ids].sort().join('|') : 'none'}::${selectedRegionId ?? 'no-region'}`;
 }
 
 function buildEdges(
   highlightedConnectionIds: readonly string[],
   selectedConnectionId: string | null,
+  selectedRegionId: BrainRegionId | null,
 ): EdgeModel[] {
   const ids = new Set<string>(highlightedConnectionIds);
   if (selectedConnectionId) ids.add(selectedConnectionId);
@@ -133,11 +140,38 @@ function buildEdges(
     mid.x += ((index % 3) - 1) * 0.22;
     const curve = new CatmullRomCurve3([start, mid, end]);
     const selected = connection.id === selectedConnectionId;
+    const relation = selectedRegionId
+      ? regionConnectionDirection(connection, selectedRegionId)
+      : null;
+    const emphasis: EdgeModel['emphasis'] = selected
+      ? 'selected'
+      : relation === 'outgoing'
+        ? 'outgoing'
+        : relation === 'incoming'
+          ? 'incoming'
+          : relation === 'reciprocal'
+            ? 'reciprocal'
+            : 'default';
+    const radius = selected ? 0.042 : emphasis === 'outgoing' ? 0.032 : emphasis === 'incoming' ? 0.026 : 0.024;
+    let arrowGeometry: ConeGeometry | null = null;
+    let arrowPosition: readonly [number, number, number] | null = null;
+    let arrowQuaternion: Quaternion | null = null;
+    if (connection.directed) {
+      const arrowPoint = curve.getPointAt(0.8);
+      const tangent = curve.getTangentAt(0.8).normalize();
+      arrowPosition = [arrowPoint.x, arrowPoint.y, arrowPoint.z];
+      arrowQuaternion = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), tangent);
+      arrowGeometry = new ConeGeometry(selected ? 0.11 : 0.085, selected ? 0.24 : 0.19, 10);
+    }
     return {
       id: connection.id,
-      geometry: new TubeGeometry(curve, 22, selected ? 0.042 : 0.024, 6, false),
+      geometry: new TubeGeometry(curve, 22, radius, 6, false),
       colorKey: CONNECTION_COLOR_KEY[connection.type],
       selected,
+      emphasis,
+      arrowGeometry,
+      arrowPosition,
+      arrowQuaternion,
     };
   });
 }
@@ -162,10 +196,10 @@ function BrainScene({
   const size = useThree((state) => state.size);
   const invalidate = useThree((state) => state.invalidate);
   const sphereGeometry = useMemo(() => new SphereGeometry(1, 30, 22), []);
-  const signature = edgeSignatureFor(highlightedConnectionIds, selectedConnectionId);
+  const signature = edgeSignatureFor(highlightedConnectionIds, selectedConnectionId, selectedRegionId);
   const edges = useMemo(
-    () => buildEdges(highlightedConnectionIds, selectedConnectionId),
-    // The signature captures both inputs; rebuilding only when the set changes.
+    () => buildEdges(highlightedConnectionIds, selectedConnectionId, selectedRegionId),
+    // The signature captures all inputs; rebuilding only when the highlight or selected region changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [signature],
   );
@@ -175,7 +209,10 @@ function BrainScene({
   useEffect(() => () => sphereGeometry.dispose(), [sphereGeometry]);
   useEffect(
     () => () => {
-      for (const edge of edges) edge.geometry.dispose();
+      for (const edge of edges) {
+        edge.geometry.dispose();
+        edge.arrowGeometry?.dispose();
+      }
     },
     [edges],
   );
@@ -245,10 +282,29 @@ function BrainScene({
             roughness={0.7}
             metalness={0}
             emissive={edge.selected ? tokens[edge.colorKey] : '#000000'}
-            emissiveIntensity={edge.selected ? 0.35 : 0}
+            emissiveIntensity={edge.selected ? 0.35 : edge.emphasis === 'outgoing' || edge.emphasis === 'incoming' || edge.emphasis === 'reciprocal' ? 0.12 : 0}
           />
         </mesh>
       ))}
+      {edges.map((edge) =>
+        edge.arrowGeometry && edge.arrowPosition && edge.arrowQuaternion ? (
+          <mesh
+            key={`${edge.id}-arrow`}
+            geometry={edge.arrowGeometry}
+            position={[edge.arrowPosition[0], edge.arrowPosition[1], edge.arrowPosition[2]]}
+            quaternion={edge.arrowQuaternion}
+            renderOrder={1}
+          >
+            <meshStandardMaterial
+              color={tokens[edge.colorKey]}
+              roughness={0.7}
+              metalness={0}
+              emissive={edge.selected ? tokens[edge.colorKey] : '#000000'}
+              emissiveIntensity={edge.selected ? 0.35 : 0}
+            />
+          </mesh>
+        ) : null,
+      )}
 
       {BRAIN_REGIONS.map((region) =>
         region.shapes.map((shape, shapeIndex) => {

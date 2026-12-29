@@ -326,3 +326,60 @@
   animation: nv-rise-in 420ms var(--ease-editorial) both;
 }
 
+/* ------------------------------------------------------------------
+   Print: reproducible experiment reports save cleanly as PDF.
+   Report-only chrome carries [data-print-hide]; the report article
+   keeps its own header and footer.
+   ------------------------------------------------------------------ */
+@media print {
+  @page {
+    margin: 16mm;
+  }
+
+  :root,
+  [data-theme='dark'] {
+    color-scheme: light;
+    --paper: #ffffff;
+    --paper-raised: #ffffff;
+    --paper-deep: #f4f4f4;
+    --ink: #111111;
+    --ink-soft: #222222;
+    --ink-muted: #444444;
+    --line: #cccccc;
+    --line-strong: #888888;
+    --jade-text: #1f4d47;
+    --orange-text: #7a3a12;
+    --warning: #6b4a10;
+    --warning-wash: #fff8e8;
+    --positive: #244a33;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+  }
+
+  [data-print-hide],
+  .skip-link {
+    display: none !important;
+  }
+
+  #experiment-report-print {
+    border: 0 !important;
+    padding: 0 !important;
+  }
+
+  #experiment-report-print table {
+    min-width: 0 !important;
+  }
+
+  #experiment-report-print details > summary {
+    display: none;
+  }
+
+  #experiment-report-print details::details-content {
+    content-visibility: visible !important;
+    display: block !important;
+  }
+}
+

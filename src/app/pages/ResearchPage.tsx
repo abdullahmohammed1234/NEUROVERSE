@@ -53,9 +53,12 @@ export default function ResearchPage() {
             stable ID, so an ID never changes once it is published.
           </p>
           <p>
-            Book entries without a DOI were checked against the publisher or library record. The
-            two laboratories still without a reading list, DISCOVERY and NEUROGUIDE, will receive
-            references when their models and notes are specified. Reference metadata lives in{' '}
+            Book entries without a DOI were checked against the publisher or library record.
+            NEUROGUIDE cites model metadata references and curated guides; it appears with the
+            sources assigned to its explanation layer. DISCOVERY is a research workflow, not a
+            scientific model, so it does not have a separate model reading list: every experiment
+            report attaches the verified references of the executed model from this registry.
+            Reference metadata lives in{' '}
             <span className="font-mono text-xs text-ink-soft">src/research/referenceRegistry.ts</span>{' '}
             and is validated by the unit tests.
           </p>

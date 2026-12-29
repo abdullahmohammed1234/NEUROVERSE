@@ -54,6 +54,16 @@ const NeurochemWorkspace = lazy(() =>
     default: module.NeurochemWorkspace,
   })),
 );
+const DiscoveryWorkspace = lazy(() =>
+  import('@/laboratories/discovery/DiscoveryWorkspace').then((module) => ({
+    default: module.DiscoveryWorkspace,
+  })),
+);
+const NeuroguideWorkspace = lazy(() =>
+  import('@/laboratories/neuroguide/NeuroguideWorkspace').then((module) => ({
+    default: module.NeuroguideWorkspace,
+  })),
+);
 
 function WorkspaceLoadFallback() {
   return <PageLoading className="min-h-[40vh]" />;
@@ -86,6 +96,8 @@ export default function LaboratoryPage() {
     else if (laboratory.id === 'neuropath') workspace = <NeuropathWorkspace />;
     else if (laboratory.id === 'neuroscape') workspace = <NeuroscapeWorkspace />;
     else if (laboratory.id === 'neurochem') workspace = <NeurochemWorkspace />;
+    else if (laboratory.id === 'discovery') workspace = <DiscoveryWorkspace />;
+    else if (laboratory.id === 'neuroguide') workspace = <NeuroguideWorkspace />;
     if (workspace) {
       return (
         <ErrorBoundary

@@ -28,7 +28,7 @@ export const LABORATORIES: readonly LaboratoryDefinition[] = [
         title: 'Excitatory–inhibitory balance',
         description:
           'Couple a small network of excitatory and inhibitory LIF neurons and observe how population activity shifts with drive.',
-        milestone: 'M6',
+        milestone: 'Future',
       },
     ],
     statusSummary:
@@ -55,7 +55,7 @@ export const LABORATORIES: readonly LaboratoryDefinition[] = [
         title: 'Pattern capacity and interference sweep',
         description:
           'Sweep the number of stored patterns and the cue noise level to map recall accuracy and locate the capacity limit of the Hopfield memory.',
-        milestone: 'M6',
+        milestone: 'Future',
       },
     ],
     statusSummary:
@@ -81,17 +81,17 @@ export const LABORATORIES: readonly LaboratoryDefinition[] = [
         title: 'Learning in spiking networks',
         description:
           'Compare plasticity rules with backpropagation in a small spiking network and examine how credit assignment differs.',
-        milestone: 'M6',
+        milestone: 'Future',
       },
       {
         title: 'Coding efficiency sweep',
         description:
           'Sweep observation windows and input statistics to measure how rate and timing each carry information about a changing stimulus.',
-        milestone: 'M6',
+        milestone: 'Future',
       },
     ],
     statusSummary:
-      'Three registered models run in the browser. The artificial feedforward network trains with explicit backpropagation on XOR or two-cluster data and plots loss, predictions, errors, and a two-input decision boundary. The spiking network reuses the LIF engine to integrate two output neurons driven by three input spike trains through current-based synapses, with raster and membrane traces. The rate-versus-timing comparison shows how firing-rate estimates depend on the observation window while spike-time patterns stay distinct. Every run is kept in local history with reproducibility records.',
+      'Three registered models run in the browser. The artificial feedforward network trains with explicit backpropagation on XOR or two-cluster data and plots loss, predictions, errors, and a two-input decision boundary. The spiking network reuses the LIF engine to integrate two output neurons driven by three input spike trains through current-based synapses, with raster and membrane traces. The rate-versus-timing comparison shows how firing-rate estimates depend on the observation window while spike-time patterns stay distinct. The M7 Network Playground visualises the actual artificial network architecture, forward pass, gradients, loss, and weight updates step by step, and explains how it differs from the spiking network. Every run is kept in local history with reproducibility records; Network Playground exploration does not write history.',
     integrityNote:
       'Artificial networks take inspiration from biology but are not models of the brain. The spiking network is a small feedforward circuit and the rate-versus-timing example uses constructed spike trains. Comparisons here focus on specific mechanisms, not on claims of equivalence or cortical realism.',
   },
@@ -113,13 +113,13 @@ export const LABORATORIES: readonly LaboratoryDefinition[] = [
         title: 'Competing evidence accumulators',
         description:
           'Simulate two competing pools of neurons that integrate noisy sensory evidence to a decision and compare them with the drift diffusion model.',
-        milestone: 'M6',
+        milestone: 'Future',
       },
       {
         title: 'Selective attention and sensory gain',
         description:
           'Examine how attention-like gain modulation changes the accumulation of noisy evidence in simple decision models.',
-        milestone: 'M6',
+        milestone: 'Future',
       },
     ],
     statusSummary:
@@ -145,13 +145,13 @@ export const LABORATORIES: readonly LaboratoryDefinition[] = [
         title: 'Synaptic loss in a memory network',
         description:
           'A simplified network with progressive synapse removal, built to show how recall degrades as connections are lost.',
-        milestone: 'M6',
+        milestone: 'Future',
       },
       {
         title: 'Rhythmic activity in a basal ganglia loop',
         description:
           'A reduced circuit model that illustrates rhythmic population activity and how simulated stimulation can change it.',
-        milestone: 'M6',
+        milestone: 'Future',
       },
     ],
     statusSummary:
@@ -177,17 +177,17 @@ export const LABORATORIES: readonly LaboratoryDefinition[] = [
         title: 'Expanded white-matter pathways',
         description:
           'Add more curated white-matter pathways with explicit anatomical sources and stated limits of schematic wiring.',
-        milestone: 'M6',
+        milestone: 'Future',
       },
       {
         title: 'Atlas comparison overlays',
         description:
           'Compare simplified region shapes with a validated reference atlas and discuss species and individual differences.',
-        milestone: 'M6',
+        milestone: 'Future',
       },
     ],
     statusSummary:
-      'The interactive brain explorer runs in the browser. Ten regions are drawn as a simplified 3D schematic with distinguishable hemispheres, selectable regions, camera rotation, zoom, reset, search, group filters, a non-3D region navigator, curated connections with three explicit connection types, and five guided paths. The 3D viewer is loaded lazily and renders on demand. Exploration is not recorded as a scientific experiment.',
+      'The interactive brain explorer runs in the browser. Ten regions are drawn as a simplified 3D schematic with distinguishable hemispheres, selectable regions, camera rotation, zoom, reset, search, group filters, a non-3D region navigator, curated connections with three explicit connection types, and five guided paths. M13 NEUROATLAS adds keyboard-accessible region selection, incoming/outgoing/reciprocal connection grouping, type filters with counts, step-through guided tours, and contextual links to related models, laboratories, DISCOVERY tools, and NEUROGUIDE. The 3D viewer is loaded lazily and renders on demand. Exploration is not recorded as a scientific experiment.',
     integrityNote:
       'Anatomical visualizations are simplified schematics for study. They are not radiological images, anatomical atlases, connectomes, or surgical references, and must not be used for clinical decisions. NEUROSCAPE is not a simulation model.',
   },
@@ -209,17 +209,17 @@ export const LABORATORIES: readonly LaboratoryDefinition[] = [
         title: 'Alpha rhythm from coupled cortical columns',
         description:
           'Generate a simulated signal from a Jansen–Rit cortical column model and compare its spectrum with the synthetic mixtures in the spectral workbench.',
-        milestone: 'M6',
+        milestone: 'Future',
       },
       {
         title: 'Sampling and windowing comparison sweep',
         description:
           'Sweep sample rate, duration, and window function on known synthetic mixtures to measure leakage, resolution, and amplitude bias.',
-        milestone: 'M6',
+        milestone: 'Future',
       },
     ],
     statusSummary:
-      'The synthetic signal workbench runs in the browser. Build a mixture of up to four sinusoids with optional seeded Gaussian noise, choose sample rate, duration, and window, and optionally filter. Run computes the time-domain signal, a coherent-gain-corrected FFT amplitude spectrum and PSD, detected peak frequencies, conventional band powers, and an STFT spectrogram. Every view carries the persistent synthetic-signal label, and every run is kept in local history.',
+      'The synthetic signal workbench runs in the browser. Build a mixture of up to four sinusoids with optional seeded Gaussian noise, choose sample rate, duration, and window, and optionally filter. Run computes the time-domain signal, a coherent-gain-corrected FFT amplitude spectrum and PSD, detected peak frequencies, conventional band powers, and an STFT spectrogram. The M8 Signal Lab adds multi-channel synthetic analysis, mixing, FFT decomposition, bands, spectrogram comparison, filtering, seeded noise experiments, and an educational synthetic event demonstration. Every view carries the persistent synthetic-signal label, and every M2 workbench run is kept in local history; Signal Lab analysis is not written to history.',
     integrityNote:
       'All WAVES signals are synthetic sums of sinusoids plus optional seeded noise. They are not cortical-column models, not patient recordings, and not clinical EEG. Frequency bands are conventions and do not map one-to-one to mental states or functions.',
   },
@@ -241,13 +241,13 @@ export const LABORATORIES: readonly LaboratoryDefinition[] = [
         title: 'Receptor kinetics',
         description:
           'Extend the equilibrium occupancy approximation with binding and gating kinetics for a simple receptor model.',
-        milestone: 'M6',
+        milestone: 'Future',
       },
       {
         title: 'Modelled postsynaptic current waveforms',
         description:
           'Compare how release amount, clearance, and receptor kinetics shape a modelled postsynaptic current.',
-        milestone: 'M6',
+        milestone: 'Future',
       },
     ],
     statusSummary:
@@ -260,60 +260,64 @@ export const LABORATORIES: readonly LaboratoryDefinition[] = [
     index: 9,
     name: 'DISCOVERY',
     category: 'Research Methods & Reproducibility',
-    shortDescription: 'Experiment design, simulation configuration, and reproducible research.',
+    shortDescription: 'Experiment Studio for design, execution, comparison, and reproducible reports.',
     description:
-      'Design experiments with explicit parameters, seeds, and initial conditions. Export complete reproducibility records so a result can be rebuilt and checked.',
+      'Move from a research question to a reproducible simulation. DISCOVERY configures the ten registered models through their actual parameter schemas, runs the existing engines, saves actual results in a local experiment library, compares compatible experiments, imports and exports versioned JSON, and turns saved experiments into grounded reports. NEUROSCAPE is an anatomy explorer, not a runnable model, and is not listed.',
     icon: 'discovery',
     route: '/labs/discovery',
-    availability: 'in-development',
+    availability: 'available',
     milestone: 'M5',
-    topics: ['Experiment design', 'Random seeds', 'Reproducibility records', 'Data export'],
+    topics: ['Experiment design', 'Reproducible execution', 'JSON export & import', 'Experiment reports'],
     plannedExperiments: [
       {
-        title: 'Experiment designer',
+        title: 'One-parameter sweep experiments',
         description:
-          'Configure a model, sweep one parameter, and record every setting needed to repeat the run.',
-        milestone: 'M5',
+          'Run a controlled sweep over one schema parameter and compare the resulting metric series as a grouped experiment set.',
+        milestone: 'Future',
       },
       {
-        title: 'Reproducibility record inspector',
+        title: 'Background worker execution for large sweeps',
         description:
-          'Open an exported record and check the model version, parameters, initial conditions, and seed.',
-        milestone: 'M5',
+          'Move expensive multi-trial or multi-run simulations to a Web Worker with progress reporting for long sweeps.',
+        milestone: 'Future',
       },
     ],
+    statusSummary:
+      'The Experiment Studio runs in the browser. Create a research question, choose one of the ten registered models with its real schema and limitations, validate the configuration, execute the existing engine, and save actual results. The local library supports search, laboratory and model filters, sorting, opening, configuration duplication, confirmed deletion, explicit recomputation, compatible same-model comparison, and versioned JSON export and import with strict validation and archived handling for unavailable model versions. Saved experiments generate Markdown reports and print-friendly report views. M6 adds Parameter Lab for one-dimensional sweeps with finite-difference sensitivity in a separate sweep library; M9 adds eight guided NeuroChallenges; M10 adds the Experiment Designer protocol builder; M11 adds compatible experiment and sweep comparison in Comparison Studio; and M12 extends reports with optional protocol, comparison, sweep, and analyst-note sections. The experiment library stores up to 24 experiments in neuroverse.experiments and does not change per-lab run history.',
     integrityNote:
-      'The reproducibility record format exists in the M0 engine contracts. Export and replay tools are not built yet.',
+      'DISCOVERY calls the existing engines and never implements alternative model equations. Only actual validated engine output is saved, displayed, compared, or reported; imports are validated as data and never executed automatically. Different models or model versions are rejected for direct comparison instead of inventing a shared metric. Reports are computational learning artifacts, not peer-reviewed papers, and the browser-local library is not a clinical or validated research instrument.',
   },
   {
     id: 'neuroguide',
     index: 10,
     name: 'NEUROGUIDE',
     category: 'Scientific Explanation & Reference',
-    shortDescription: 'Scientific explanations, model interpretation, and research references.',
+    shortDescription: 'Grounded scientific companion for models, laboratories, anatomy, and references.',
     description:
-      'Read model notes written for students: equations, assumptions, limitations, and the primary literature behind each model. NEUROGUIDE turns model behavior into understanding.',
+      'Read structured scientific explanations for the ten registered models and ten laboratories: concepts, equations, variables, assumptions, parameter interpretations from actual schemas, numerical methods, outputs, limitations, and verified references. NEUROSCAPE regions and connections are explained from its curated anatomy registry. NEUROGUIDE is a curated educational companion, not a chatbot, and requires no AI service or network access.',
     icon: 'neuroguide',
     route: '/labs/neuroguide',
-    availability: 'in-development',
+    availability: 'available',
     milestone: 'M5',
-    topics: ['Model notes', 'Equations', 'Assumptions and limits', 'Primary literature'],
+    topics: ['Model explanations', 'Parameter interpretation', 'NEUROSCAPE atlas guide', 'Verified references'],
     plannedExperiments: [
       {
-        title: 'Model notes library',
+        title: 'Interactive equation annotations',
         description:
-          'Browse a structured note for each model: purpose, equations, assumptions, limitations, and references.',
-        milestone: 'M5',
+          'Add linked term-by-term equation annotations that connect each symbol to a live parameter and a worked example.',
+        milestone: 'Future',
       },
       {
-        title: 'Guided interpretation',
+        title: 'Curated comparison explainers',
         description:
-          'Connect features of a finished run to the mechanism that produced them, with links to the source literature.',
-        milestone: 'M5',
+          'Add curated explanations of conceptual differences between related models, without introducing new models or shared metrics.',
+        milestone: 'Future',
       },
     ],
+    statusSummary:
+      'The Scientific Companion runs in the browser. Browse grounded guides for all ten registered models (concept, equations, variables, assumptions, numerical method, outputs, limitation notes, and verified references), contextual questions for all ten laboratories, parameter interpretations matching every schema key, and NEUROSCAPE explanations generated from the actual region and connection registry. Search, contextual links from laboratory headers and NEUROSCAPE entries, and a searchable registry of all 36 verified references are included. Contextual entries accept model, lab, region, and connection query parameters. No AI service, network call, or API key is used.',
     integrityNote:
-      'Explanations are teaching material. They summarize models and never replace the primary sources. The reference registry and research page are already available in M0.',
+      'Explanations are curated educational material grounded in the implemented models, their schemas, the anatomy registry, and the verified reference registry. They distinguish established scientific concepts from model assumptions, never invent missing citations or results, never provide medical or diagnostic guidance, and never replace the primary literature. NEUROSCAPE remains an anatomy explorer, not a registered model.',
   },
 ];
 

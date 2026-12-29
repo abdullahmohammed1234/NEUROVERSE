@@ -9,6 +9,7 @@ import { ThemeToggle } from './ThemeToggle';
 
 const NAV_LINKS = [
   { to: '/laboratories', label: 'Laboratories' },
+  { to: '/challenges', label: 'Challenges' },
   { to: '/science', label: 'Science' },
   { to: '/research', label: 'Research' },
   { to: '/about', label: 'About' },
@@ -23,7 +24,7 @@ export function SiteHeader() {
   }, [location.pathname]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-paper">
+    <header className="sticky top-0 z-40 border-b border-line bg-paper print:hidden" data-print-hide>
       <div className="mx-auto flex h-16 w-full max-w-[1240px] items-center justify-between gap-3 px-5 sm:px-8">
         <Link to="/" aria-label="NEUROVERSE home" className="flex shrink-0 items-center gap-2.5 rounded-sm">
           <BrandMark className="h-7 w-7 text-ink" />
@@ -118,8 +119,8 @@ export function SiteHeader() {
         </div>
 
         <p className="mt-6 text-xs leading-relaxed text-muted">
-          M3. NEUROGENESIS, MEMORA, NEUROSYNTH, COGNITION, and WAVES run registered models. Other
-          laboratories are in development.
+          M5. All ten laboratories are open: eight scientific or anatomical laboratories plus
+          DISCOVERY (experiment studio) and NEUROGUIDE (scientific companion).
         </p>
       </Drawer>
     </header>

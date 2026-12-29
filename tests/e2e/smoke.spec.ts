@@ -53,16 +53,17 @@ test.describe('NEUROVERSE smoke', () => {
     await expect(page.getByRole('heading', { name: 'Questions you will be able to test.' })).toBeVisible();
     await expect(
       page.getByText(
-        /Eight laboratories are open today: NEUROGENESIS, MEMORA, NEUROSYNTH, COGNITION, NEUROPATH, NEUROSCAPE, WAVES, and NEUROCHEM\. The/,
+        /The M6–M13 research expansion is open: Parameter Lab, Network Playground, Signal Lab,/,
       ),
     ).toBeVisible();
     await expect(
-      page.getByText(/experiments below are still planned and cannot be run yet; no results exist for any of them\./),
+      page.getByText(/future directions below are not/), 
     ).toBeVisible();
     await expect(
-      page.getByRole('heading', { name: 'M4: pathways, anatomy, and synapses join the lab.' }),
+      page.getByRole('heading', { name: 'M6–M13: a coherent computational research environment.' }),
     ).toBeVisible();
-    await expect(page.getByText('Milestone M4', { exact: true })).toBeVisible();
+    await expect(page.getByText('Milestone M6–M13 · Version 1.0', { exact: true })).toBeVisible();
+    await expect(page.getByText('Version 1.0.0 · Milestones M6–M13')).toBeVisible();
     await expect(page.getByRole('contentinfo')).toBeVisible();
 
     await page.getByRole('link', { name: 'Explore the Laboratories' }).click();
@@ -87,14 +88,20 @@ test.describe('NEUROVERSE smoke', () => {
 
     await expect(page.getByText('Open now', { exact: true })).toBeVisible();
     await expect(page.getByText('Available', { exact: true }).first()).toBeVisible();
-    await expect(page.getByText('In development', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('In development', { exact: true })).toHaveCount(0);
 
-    // Eight laboratories are available; DISCOVERY and NEUROGUIDE remain in development.
-    await expect(entries.filter({ hasText: 'In development' })).toHaveCount(2);
-    await expect(entries.filter({ hasText: 'Available' })).toHaveCount(8);
+    // All ten laboratories are available in M5.
+    await expect(entries.filter({ hasText: 'In development' })).toHaveCount(0);
+    await expect(entries.filter({ hasText: 'Available' })).toHaveCount(10);
     await expect(
       page.getByRole('main').getByRole('link', { name: /^Open .+ workspace$/ }),
-    ).toHaveCount(8);
+    ).toHaveCount(10);
+    await expect(
+      page.getByRole('main').getByRole('link', { name: 'Open DISCOVERY workspace' }),
+    ).toHaveAttribute('href', '/labs/discovery');
+    await expect(
+      page.getByRole('main').getByRole('link', { name: 'Open NEUROGUIDE workspace' }),
+    ).toHaveAttribute('href', '/labs/neuroguide');
     await expect(
       page.getByRole('main').getByRole('link', { name: 'Open NEUROPATH workspace' }),
     ).toHaveAttribute('href', '/labs/neuropath');
@@ -180,16 +187,17 @@ test.describe('NEUROVERSE smoke', () => {
     await expect(page.getByRole('img', { name: /Simulated membrane potential/ })).toBeVisible();
     await expect(page.getByTestId('history-entry')).toHaveCount(1);
 
-    // The laboratory switcher still navigates to honest in-development pages.
+    // The laboratory switcher opens the real M5 DISCOVERY workspace.
     await page.getByRole('button', { name: /Switch laboratory\. Current: NEUROGENESIS/ }).click();
     const drawer = page.getByRole('dialog', { name: 'Laboratories' });
     await expect(drawer).toBeVisible();
     await drawer.getByRole('link', { name: /DISCOVERY/ }).click();
     await expect(page).toHaveURL(/\/labs\/discovery$/);
-    await expect(page.getByRole('heading', { level: 1, name: 'DISCOVERY' })).toBeVisible();
-    await expect(page.getByText('Not available yet')).toBeVisible();
-    await expect(page.getByRole('heading', { name: /Reading list/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Run', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 1, name: 'Experiment Studio' })).toBeVisible();
+    await expect(page.getByTestId('discovery-workspace')).toBeVisible();
+    await expect(page.getByText('Available · M5')).toBeVisible();
+    await expect(page.getByText('10 registered models', { exact: true })).toBeVisible();
+    await expect(page.getByText('Not available yet')).toHaveCount(0);
 
     expect(errors).toEqual([]);
   });
@@ -1464,7 +1472,7 @@ for (const width of [360, 390, 430, 768, 1280]) {
   test.describe(`NEUROVERSE smoke · responsive ${width}px`, () => {
     test.use({ viewport: { width, height: width < 768 ? 800 : 900 } });
 
-    test(`all eight open laboratories run without horizontal page overflow at ${width}px`, async ({ page }) => {
+    test(`the eight scientific laboratories run without horizontal page overflow at ${width}px`, async ({ page }) => {
       const errors = collectConsoleErrors(page);
       const assertNoOverflow = async (label: string) => {
         const overflow = await horizontalOverflow(page);

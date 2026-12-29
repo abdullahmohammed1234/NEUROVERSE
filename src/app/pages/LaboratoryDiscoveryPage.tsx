@@ -65,7 +65,13 @@ function FeaturedLaboratory({ laboratory }: { laboratory: LaboratoryDefinition }
             <Icon name="arrow-right" className="h-4 w-4" />
           </ButtonLink>
           <p className="max-w-[36ch] text-xs leading-relaxed text-muted">
-            A registered scientific model runs in your browser. Simulated output, not a recording.
+            {laboratory.id === 'discovery'
+              ? 'Experiment Studio plus M6–M12 research tools: Parameter Lab, NeuroChallenges, Designer, Compare, and Report Studio.'
+              : laboratory.id === 'neuroguide'
+                ? 'Curated, grounded explanations and verified references. No AI service, network call, or API key.'
+                : laboratory.id === 'neuroscape'
+                  ? 'An interactive anatomy explorer, not a simulation model. Simplified educational schematic.'
+                  : 'A registered scientific model runs in your browser. Simulated output, not a recording.'}
           </p>
         </div>
       </div>
@@ -75,13 +81,13 @@ function FeaturedLaboratory({ laboratory }: { laboratory: LaboratoryDefinition }
         <p className="mt-3 text-[0.9375rem] leading-relaxed text-ink-soft">
           {laboratory.statusSummary}
         </p>
-        <h4 className="label-mono mt-6 text-muted">Next planned experiments</h4>
+        <h4 className="label-mono mt-6 text-muted">Proposed future directions (not implemented)</h4>
         <ol className="mt-3 divide-y divide-line border-t border-line">
           {laboratory.plannedExperiments.map((experiment) => (
             <li key={experiment.title} className="py-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="text-sm font-medium text-ink">{experiment.title}</p>
-                <Badge tone="neutral">Planned · {experiment.milestone}</Badge>
+                <Badge tone="neutral">Proposed · {experiment.milestone}</Badge>
               </div>
               <p className="mt-1 text-sm leading-relaxed text-muted">{experiment.description}</p>
             </li>
@@ -92,6 +98,7 @@ function FeaturedLaboratory({ laboratory }: { laboratory: LaboratoryDefinition }
   );
 }
 
+/* Retained for any future laboratory marked in development; no laboratory is in that state in NEUROVERSE 1.0. */
 function UpcomingLaboratory({ laboratory }: { laboratory: LaboratoryDefinition }) {
   const meta = getAvailabilityMeta(laboratory.availability);
 
@@ -161,20 +168,18 @@ export default function LaboratoryDiscoveryPage() {
             Ten laboratories. <em className="italic text-jade-text">One method.</em>
           </>
         }
-        lede="NEUROVERSE is organised into ten laboratories, each focused on a distinct scale or question in neuroscience. Every entry shows its real status: what you can open today, and what is still in development."
+        lede="NEUROVERSE is organised into ten laboratories: eight implemented scientific and anatomical laboratories, plus two integration and education laboratories. Every entry shows its real status and scope."
       >
         <div className="mt-8 flex flex-col gap-2.5 text-sm text-ink-soft">
           <p className="flex flex-wrap items-center gap-2.5">
             <Badge tone="positive" dot>
               Available
             </Badge>
-            <span>A registered scientific model runs in your browser. Simulated results, editable parameters, and local history.</span>
+            <span>All ten laboratories are open. Eight are scientific or anatomical laboratories; DISCOVERY is the experiment workflow and NEUROGUIDE is the grounded explanation companion. NEUROSCAPE is an anatomy explorer, not a registered simulation model.</span>
           </p>
-          <p className="flex flex-wrap items-center gap-2.5">
-            <Badge tone="neutral" dot>
-              In development
-            </Badge>
-            <span>Planned scope only. These laboratories have no working functionality yet.</span>
+          <p className="text-xs leading-relaxed text-muted">
+            No laboratory is in development. NEUROVERSE 1.0 adds M6–M13 research tools inside existing
+            laboratories; proposed future directions are listed separately and are not part of this release.
           </p>
         </div>
       </PageIntro>
@@ -195,30 +200,35 @@ export default function LaboratoryDiscoveryPage() {
           ))}
         </section>
 
-        <section aria-labelledby="in-development-heading" className="mt-16">
-          <div className="flex items-baseline justify-between gap-4 border-b border-line pb-3">
-            <h2 id="in-development-heading" className="label-mono text-muted">
-              In development
-            </h2>
-            <span className="label-mono text-muted" aria-hidden="true">
-              {String(upcoming.length).padStart(2, '0')} /{' '}
-              {String(LABORATORIES.length).padStart(2, '0')}
-            </span>
-          </div>
-          <ol className="divide-y divide-line">
-            {upcoming.map((laboratory) => (
-              <UpcomingLaboratory key={laboratory.id} laboratory={laboratory} />
-            ))}
-          </ol>
-        </section>
+        {upcoming.length > 0 ? (
+          <section aria-labelledby="in-development-heading" className="mt-16">
+            <div className="flex items-baseline justify-between gap-4 border-b border-line pb-3">
+              <h2 id="in-development-heading" className="label-mono text-muted">
+                In development
+              </h2>
+              <span className="label-mono text-muted" aria-hidden="true">
+                {String(upcoming.length).padStart(2, '0')} /{' '}
+                {String(LABORATORIES.length).padStart(2, '0')}
+              </span>
+            </div>
+            <ol className="divide-y divide-line">
+              {upcoming.map((laboratory) => (
+                <UpcomingLaboratory key={laboratory.id} laboratory={laboratory} />
+              ))}
+            </ol>
+          </section>
+        ) : (
+          <p className="sr-only">No laboratories are in development in NEUROVERSE 1.0.</p>
+        )}
 
         <aside className="mt-14 border-t border-line pt-8">
           <p className="max-w-[74ch] text-[0.9375rem] leading-relaxed text-ink-soft">
             <span className="font-medium text-ink">How status works.</span> A laboratory is marked
-            <span className="text-ink"> available</span> only when a registered model runs in the
-            browser after validation and scientific tests pass. It is marked
-            <span className="text-ink"> in development</span> when only planned scope exists. No
-            laboratory shows made-up results.
+            <span className="text-ink"> available</span> only when its described functionality exists and
+            its validation and tests pass: registered models run in the browser, DISCOVERY executes and
+            saves actual model results, and NEUROGUIDE renders grounded explanations from actual schemas
+            and registries. NEUROSCAPE is explicitly an anatomy explorer rather than a simulation model.
+            No laboratory shows made-up results.
           </p>
         </aside>
       </div>

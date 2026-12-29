@@ -28,7 +28,7 @@ export function MobileDock({ current }: MobileDockProps) {
   }, [location.pathname]);
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper pb-[env(safe-area-inset-bottom)] md:hidden">
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper pb-[env(safe-area-inset-bottom)] md:hidden print:hidden" data-print-hide>
       {labsOpen ? (
         <div id="mobile-lab-panel" className="nv-rise border-b border-line bg-paper">
           <div className="flex items-center justify-between px-4 pb-1 pt-2">
@@ -77,7 +77,8 @@ export function MobileDock({ current }: MobileDockProps) {
               })}
             </ul>
             <p className="mt-3 text-xs leading-relaxed text-muted">
-              {openNames} are open with runnable models. Other laboratories are in development.
+              All ten laboratories are open: {openNames}. NEUROSCAPE is an anatomy explorer,
+              DISCOVERY is the research environment, and NEUROGUIDE is the scientific companion.
             </p>
           </div>
         </div>

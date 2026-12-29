@@ -4,15 +4,15 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 const SECTIONS = [
   {
     title: 'The short version',
-    body: 'NEUROVERSE has no accounts, no backend, no analytics, no advertising, and no third-party trackers. The only information stored is your theme choice and your local experiment history, kept in your own browser.',
+    body: 'NEUROVERSE has no accounts, no backend, no analytics, no advertising, and no third-party trackers. The only information stored is your theme choice, your local per-laboratory run history, and your DISCOVERY experiment library, all kept in your own browser.',
   },
   {
     title: 'Information stored on your device',
-    body: 'NEUROVERSE saves two values in your browser’s local storage: your theme choice under "neuroverse.preferences" (light, dark, or system) and up to 36 recent experiment records (the parameters, settings, seeds, and results you ran, capped at 12 per model and 36 in total) under "neuroverse.history". They never leave your device. You can remove the history from any workspace or clear site data in your browser at any time.',
+    body: 'NEUROVERSE saves three values in your browser’s local storage: your theme choice under "neuroverse.preferences" (light, dark, or system); up to 36 recent per-laboratory run-history records (the parameters, settings, seeds, and results you ran, capped at 12 per model and 36 in total) under "neuroverse.history"; and up to 24 saved DISCOVERY experiments (title, research question, description, configuration, actual stored results, and provenance) under "neuroverse.experiments". They never leave your device. You can delete experiments in the DISCOVERY library, remove run history from any workspace, or clear site data in your browser at any time. Exported JSON and downloaded Markdown reports are saved only where your browser saves downloads.',
   },
   {
     title: 'Information we do not collect',
-    body: 'We do not collect names, email addresses, account details, laboratory activity, or device fingerprints. Your experiment history stays in local storage on your own device. There is no sign-in and no server that receives your input.',
+    body: 'We do not collect names, email addresses, account details, laboratory activity, saved experiments, or device fingerprints. Your run history and DISCOVERY library stay in local storage on your own device. There is no sign-in and no server that receives your input.',
   },
   {
     title: 'Hosting and technical logs',
@@ -20,7 +20,7 @@ const SECTIONS = [
   },
   {
     title: 'Future features',
-    body: 'Later milestones may add features that process data, for example saved experiments or optional accounts. If that happens, this page will be updated before those features are released, and the change will be described in plain language.',
+    body: 'Future milestones may add features such as optional accounts or cloud synchronization; those are not part of NEUROVERSE 1.0. If any feature that sends data off your device is added, this page will be updated before it is released, and the change will be described in plain language.',
   },
   {
     title: 'Contact',
@@ -37,7 +37,7 @@ export default function PrivacyPage() {
         index="06"
         eyebrow="Privacy Policy · Draft"
         title="Privacy, stated plainly."
-        lede="This is a draft page. It describes what the current M3 build actually does. It is not legal advice and has not been reviewed by a lawyer."
+        lede="This is a draft page. It describes what the current M5 build actually does. It is not legal advice and has not been reviewed by a lawyer."
       />
       <div className="mx-auto w-full max-w-[860px] px-5 py-12 sm:px-8 sm:py-16">
         <div className="rounded-sm border border-warning/45 bg-warning-wash px-5 py-4">
@@ -68,7 +68,7 @@ export default function PrivacyPage() {
         </dl>
 
         <p className="mt-12 border-t border-line pt-6 font-mono text-xs text-muted">
-          Draft · Last updated December 2026 · Version 0.5 (M4)
+          Draft · Last updated December 2026 · Version 1.0.0 (M6–M13)
         </p>
       </div>
     </>

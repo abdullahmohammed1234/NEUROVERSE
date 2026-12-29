@@ -204,7 +204,7 @@ describe('NEUROCHEM workspace', () => {
     expect(entry.record.initialConditions).toEqual({ initialConcentration: 0 });
     expect(entry.record.laboratoryId).toBe('neurochem');
     expect(entry.record.experimentId).toBe('neurochem-n01-release-occupancy');
-    expect(entry.record.appVersion).toBe('0.5.0');
+    expect(entry.record.appVersion).toBe('1.0.0');
     expect(entry.record.parameters).toEqual(DEFAULT_NEUROCHEM_PARAMETERS);
     expect(entry.record.settings).toEqual(DEFAULT_NEUROCHEM_SETTINGS);
     expect(entry.summary).toEqual(expected);

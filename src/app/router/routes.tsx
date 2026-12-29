@@ -13,6 +13,11 @@ const DocumentationPage = lazy(() => import('@/app/pages/DocumentationPage'));
 const PrivacyPage = lazy(() => import('@/app/pages/PrivacyPage'));
 const TermsPage = lazy(() => import('@/app/pages/TermsPage'));
 const NotFoundPage = lazy(() => import('@/app/pages/NotFoundPage'));
+const NeuroChallengesPage = lazy(() =>
+  import('@/laboratories/challenges/NeuroChallengesWorkspace').then((module) => ({
+    default: module.NeuroChallengesWorkspace,
+  })),
+);
 
 /** Route table shared by the browser router and test memory routers. */
 export const routes: RouteObject[] = [
@@ -34,6 +39,7 @@ export const routes: RouteObject[] = [
     element: <WorkspaceLayout />,
     children: [
       { path: 'labs/:labId', element: <LaboratoryPage /> },
+      { path: 'challenges', element: <NeuroChallengesPage /> },
       { path: 'workspace', element: <Navigate to="/labs/neurogenesis" replace /> },
     ],
   },

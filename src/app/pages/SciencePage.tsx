@@ -58,15 +58,25 @@ export default function SciencePage() {
                 model you can inspect.
               </p>
               <p className="mt-4 max-w-[66ch] text-[1.0625rem] leading-relaxed text-ink-soft">
-                Eight laboratories are open. NEUROGENESIS runs the leaky integrate-and-fire neuron,
-                MEMORA runs pair-based STDP and a Hopfield-style associative memory, NEUROSYNTH
-                compares a feedforward artificial network, a spiking network, and rate-versus-timing
-                coding, COGNITION runs the drift diffusion decision model, NEUROPATH runs a reduced
-                basal ganglia firing-rate circuit, NEUROCHEM runs a release–clearance–receptor
-                occupancy model with educational neurotransmitter profiles, and WAVES generates
-                synthetic signals and computes their frequency content with an FFT. NEUROSCAPE is an
-                interactive 3D brain anatomy and connectivity explorer; it is not a simulation model.
-                The other two laboratories (DISCOVERY and NEUROGUIDE) remain in development.
+                All ten laboratories are available in NEUROVERSE 1.0. NEUROGENESIS runs the leaky
+                integrate-and-fire neuron, MEMORA runs pair-based STDP and a Hopfield-style
+                associative memory, NEUROSYNTH compares a feedforward artificial network, a spiking
+                network, and rate-versus-timing coding, COGNITION runs the drift diffusion decision
+                model, NEUROPATH runs a reduced basal ganglia firing-rate circuit, NEUROCHEM runs a
+                release–clearance–receptor occupancy model with educational neurotransmitter
+                profiles, and WAVES generates synthetic signals and computes their frequency content
+                with an FFT. NEUROSCAPE is an interactive 3D brain anatomy and connectivity
+                explorer; it is not a simulation model. DISCOVERY is an experiment studio that
+                configures and runs the ten registered models through their real schemas, saves
+                actual results in a separate local library, compares compatible experiments,
+                imports and exports versioned JSON, and generates grounded reports. M6–M12 add
+                Parameter Lab sweeps, NeuroChallenges, the Experiment Designer, Comparison Studio,
+                and Research Report Studio; NEUROSYNTH adds the M7 Network Playground, WAVES adds
+                the M8 Signal Lab, and NEUROSCAPE adds M13 NEUROATLAS navigation and tours.
+                NEUROGUIDE is a
+                curated, local scientific companion with model explanations, parameter notes,
+                NEUROSCAPE region and connection notes, and a verified reference registry; it uses
+                no AI service or network call.
               </p>
             </section>
 
@@ -80,8 +90,11 @@ export default function SciencePage() {
               <p className="mt-4 max-w-[66ch] text-[1.0625rem] leading-relaxed text-ink-soft">
                 Every computational laboratory follows the same four-step path. The open laboratories
                 follow it today: NEUROGENESIS in M1, MEMORA and WAVES in M2, NEUROSYNTH and
-                COGNITION in M3, then NEUROPATH and NEUROCHEM in M4. NEUROSCAPE is a companion
+                COGNITION in M3, NEUROPATH and NEUROCHEM in M4, and DISCOVERY runs the same ten
+                registered models through the existing engines, including the M6–M12 research tools.
+                NEUROSCAPE is a companion
                 anatomy explorer rather than a simulation model, so it has no model-registry entry.
+                NEUROGUIDE explains the models and laboratories without imitating a simulation.
               </p>
               <ol className="mt-6 divide-y divide-line border-y border-line">
                 {PIPELINE.map((step, index) => (

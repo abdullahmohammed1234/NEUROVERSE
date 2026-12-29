@@ -123,11 +123,11 @@ export default function AboutPage() {
                 {[
                   ['Name', 'NEUROVERSE'],
                   ['Tagline', 'The Science of Intelligence, Explored.'],
-                  ['Status', 'M4 · Eight laboratories open'],
-                  ['Scope', 'Ten laboratories; eight are open, including two new registered models (NEUROPATH, NEUROCHEM) and the NEUROSCAPE anatomy explorer'],
+                  ['Status', 'Version 1.0.0 · Milestones M6–M13 · All ten laboratories available'],
+                  ['Scope', 'Ten laboratories: eight scientific or anatomical laboratories (ten registered models plus the NEUROSCAPE anatomy explorer) and two integration and education laboratories (DISCOVERY and NEUROGUIDE)'],
                   ['Backend', 'None'],
                   ['Accounts', 'None'],
-                  ['Data collected', 'Only the theme choice and local run history for the registered models (NEUROGENESIS, MEMORA, NEUROSYNTH, COGNITION, NEUROPATH, WAVES, and NEUROCHEM) are stored in your browser. NEUROSCAPE exploration is not recorded.'],
+                  ['Data collected', 'Only your theme choice, local per-laboratory run history (12 per model, 36 total), the separate DISCOVERY experiment library (up to 24 saved experiments), sweep library (up to 24), protocol library (up to 24), and NeuroChallenges progress are stored in your browser. NEUROSCAPE exploration and NEUROGUIDE browsing are not recorded.'],
                   [
                     'Built with',
                     'React, TypeScript (strict), Vite, Tailwind CSS, React Router, Zustand, Three.js, D3 scales',

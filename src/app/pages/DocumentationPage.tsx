@@ -18,7 +18,7 @@ const LAYERS = [
   {
     name: 'Application layer',
     path: 'src/app, src/components, src/stores, src/hooks',
-    body: 'Routing, layouts, navigation, workspace shell, global preferences, shared multi-laboratory run history, and laboratory discovery.',
+    body: 'Routing, layouts, navigation, workspace shell, global preferences, shared multi-laboratory run history, the separate DISCOVERY experiment library, M6 sweep library, M10 protocol library, M9 challenge progress, and laboratory discovery.',
   },
   {
     name: 'Scientific engine',
@@ -28,7 +28,7 @@ const LAYERS = [
   {
     name: 'Research layer',
     path: 'src/research',
-    body: 'Checked scientific references, model explanations, assumptions, limitations, and provenance.',
+    body: 'Checked scientific references, model explanations, assumptions, limitations, provenance, NEUROSCAPE anatomy data, M6–M13 parameter metadata/sweep/protocol/comparison/report logic, and the grounded NEUROGUIDE guide content.',
   },
   {
     name: 'Visualization layer',
@@ -132,7 +132,7 @@ export default function DocumentationPage() {
                 in COGNITION; synthetic signal analysis (<span className="font-mono text-xs text-ink-soft">waves-synthetic-spectrum</span>, v1.0.0)
                 in WAVES; the reduced basal ganglia rate network (<span className="font-mono text-xs text-ink-soft">neuropath-basal-ganglia</span>, v1.0.0)
                 in NEUROPATH; and the release–clearance–receptor occupancy model (<span className="font-mono text-xs text-ink-soft">neurochem-release-occupancy</span>, v1.0.0)
-                in NEUROCHEM. NEUROSCAPE is an anatomy explorer and intentionally registers no simulation model. Each workspace registers its own models when its lazy chunk loads. Every model follows the same six steps:
+                in NEUROCHEM. NEUROSCAPE is an anatomy explorer and intentionally registers no simulation model. DISCOVERY is the research environment over the same ten models, including M6 Parameter Lab, M9 NeuroChallenges, M10 Experiment Designer, M11 Comparison Studio, and M12 Research Report Studio; WAVES adds the M8 Signal Lab, NEUROSYNTH the M7 Network Playground, and NEUROSCAPE the M13 NEUROATLAS enhancements. NEUROGUIDE explains the models and laboratories from curated data, actual metadata, anatomy data, and the verified reference registry. None adds a new scientific model. Each workspace registers its own models when its lazy chunk loads. Every model follows the same six steps:
               </p>
               <ol className="mt-5 space-y-4">
                 {MODEL_STEPS.map((step, index) => (
@@ -167,6 +167,11 @@ export default function DocumentationPage() {
                 <li>docs/science/basal-ganglia-rate-model.md</li>
                 <li>docs/science/brain-anatomy-connectivity.md</li>
                 <li>docs/science/neurotransmission-model.md</li>
+                <li>docs/science/model-catalog.md</li>
+                <li>docs/experiments/experiment-schema.md</li>
+                <li>docs/experiments/research-tools.md</li>
+                <li>docs/experiments/reproducibility.md</li>
+                <li>docs/neuroguide/scientific-companion.md</li>
               </ul>
             </div>
 

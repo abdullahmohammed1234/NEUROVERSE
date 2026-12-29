@@ -1,7 +1,7 @@
 {
   "name": "neuroverse",
   "private": true,
-  "version": "0.5.0",
+  "version": "1.0.0",
   "description": "NEUROVERSE — The Science of Intelligence, Explored. An interactive computational neuroscience laboratory.",
   "type": "module",
   "scripts": {

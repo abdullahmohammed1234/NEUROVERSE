@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { Badge } from '@/components/ui/Badge';
 import { BrandMark } from '@/components/ui/BrandMark';
+import { Icon } from '@/components/ui/Icon';
 import { getAvailabilityMeta } from '@/laboratories/registry';
 import type { LaboratoryDefinition } from '@/types/laboratory';
 import { LaboratorySwitcher } from './LaboratorySwitcher';
@@ -15,7 +16,7 @@ export function WorkspaceHeader({ current }: WorkspaceHeaderProps) {
   const meta = current ? getAvailabilityMeta(current.availability) : undefined;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-paper">
+    <header className="sticky top-0 z-40 border-b border-line bg-paper print:hidden" data-print-hide>
       <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center gap-2 px-4 sm:gap-3 sm:px-6">
         <Link to="/" aria-label="NEUROVERSE home" className="flex shrink-0 items-center gap-2 rounded-sm">
           <BrandMark className="h-6 w-6 text-ink" />
@@ -28,6 +29,17 @@ export function WorkspaceHeader({ current }: WorkspaceHeaderProps) {
           <LaboratorySwitcher currentId={current?.id} />
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+          {current && current.id !== 'neuroguide' ? (
+            <Link
+              to={`/labs/neuroguide?lab=${current.id}`}
+              aria-label={`Open the NEUROGUIDE guide for ${current.name}`}
+              title={`NEUROGUIDE guide for ${current.name}`}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-sm border border-line px-2 text-xs font-medium text-ink-soft transition-colors hover:border-line-strong hover:text-ink sm:px-2.5"
+            >
+              <Icon name="book" className="h-4 w-4" />
+              <span className="hidden xl:inline">Guide</span>
+            </Link>
+          ) : null}
           {current && meta ? (
             <span className="hidden md:inline-flex">
               <Badge tone={meta.tone} dot>

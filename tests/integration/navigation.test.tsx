@@ -97,16 +97,20 @@ describe('application navigation', () => {
     ).toHaveAttribute('href', '/labs/neurochem');
 
     const discovery = entries.find((item) => item.getAttribute('data-lab-id') === 'discovery');
-    expect(within(discovery as HTMLElement).getByText('In development')).toBeInTheDocument();
-    expect(within(discovery as HTMLElement).queryByRole('link', { name: /Open .* workspace/ })).toBeNull();
-    for (const id of ['neurogenesis', 'memora', 'neurosynth', 'cognition', 'neuropath', 'neuroscape', 'waves', 'neurochem']) {
+    expect(within(discovery as HTMLElement).getByText('Available')).toBeInTheDocument();
+    expect(
+      within(discovery as HTMLElement).getByRole('link', { name: 'Open DISCOVERY workspace' }),
+    ).toHaveAttribute('href', '/labs/discovery');
+    const neuroguide = entries.find((item) => item.getAttribute('data-lab-id') === 'neuroguide');
+    expect(within(neuroguide as HTMLElement).getByText('Available')).toBeInTheDocument();
+    expect(
+      within(neuroguide as HTMLElement).getByRole('link', { name: 'Open NEUROGUIDE workspace' }),
+    ).toHaveAttribute('href', '/labs/neuroguide');
+    for (const id of ['neurogenesis', 'memora', 'neurosynth', 'cognition', 'neuropath', 'neuroscape', 'waves', 'neurochem', 'discovery', 'neuroguide']) {
       const entry = entries.find((item) => item.getAttribute('data-lab-id') === id);
       expect(within(entry as HTMLElement).getByText('Available'), id).toBeInTheDocument();
     }
-    for (const id of ['discovery', 'neuroguide']) {
-      const entry = entries.find((item) => item.getAttribute('data-lab-id') === id);
-      expect(within(entry as HTMLElement).getByText('In development'), id).toBeInTheDocument();
-    }
+    expect(screen.queryByText('In development')).toBeNull();
   });
 
   it('opens the NEUROGENESIS workspace with a live LIF model and honest initial controls', async () => {
@@ -148,17 +152,26 @@ describe('application navigation', () => {
     expect(router.state.location.pathname).toBe('/labs/neurogenesis');
   });
 
-  it('shows a status page, not a tool, for laboratories in development', async () => {
+  it('opens DISCOVERY as a real M5 workspace instead of an in-development status page', async () => {
     renderAppAt('/labs/discovery');
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'DISCOVERY' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Experiment Studio' }, { timeout: 5000 }),
+    ).toBeInTheDocument();
     const main = screen.getByRole('main');
-    expect(within(main).getByText('Not available yet')).toBeInTheDocument();
-    expect(within(main).getByText('In development')).toBeInTheDocument();
-    expect(within(main).getByRole('link', { name: 'MEMORA' })).toHaveAttribute('href', '/labs/memora');
-    expect(within(main).getByRole('link', { name: 'WAVES' })).toHaveAttribute('href', '/labs/waves');
-    expect(screen.queryByRole('button', { name: 'Run' })).toBeNull();
-    expect(screen.getByRole('heading', { name: /Reading list/ })).toBeInTheDocument();
+    expect(within(main).getByText('Available · M5')).toBeInTheDocument();
+    expect(within(main).queryByText('Not available yet')).toBeNull();
+    expect(within(main).queryByText('In development')).toBeNull();
+    expect(within(main).queryByText(/Reading list/)).toBeNull();
+    expect(within(main).getByRole('heading', { level: 2, name: /Select a model/ })).toBeInTheDocument();
+    expect(within(main).getByRole('link', { name: 'Read the DISCOVERY guide in NEUROGUIDE' })).toHaveAttribute(
+      'href',
+      '/labs/neuroguide?lab=discovery',
+    );
+    expect(screen.getByRole('link', { name: 'Open the NEUROGUIDE guide for DISCOVERY' })).toHaveAttribute(
+      'href',
+      '/labs/neuroguide?lab=discovery',
+    );
   });
 
   it('wires every laboratory route to a real destination', async () => {
@@ -171,6 +184,8 @@ describe('application navigation', () => {
       neuropath: 'Basal Ganglia Circuit',
       neuroscape: 'Brain Anatomy Explorer',
       neurochem: 'Synaptic Release & Receptor Occupancy',
+      discovery: 'Experiment Studio',
+      neuroguide: 'Scientific Companion',
     };
     // COGNITION offers two explicit run actions (single trial and N trials). NEUROSCAPE is an
     // explorer, not a simulation, so it has no Run action.
@@ -183,6 +198,8 @@ describe('application navigation', () => {
       neuropath: 1,
       neuroscape: 0,
       neurochem: 1,
+      discovery: 1,
+      neuroguide: 0,
     };
     for (const laboratory of LABORATORIES) {
       const { unmount, router } = renderAppAt(laboratory.route);

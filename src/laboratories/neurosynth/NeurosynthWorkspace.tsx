@@ -1,16 +1,18 @@
 import { useState } from 'react';
 import { cn } from '@/utils/cn';
 import { ArtificialSection } from './ArtificialSection';
+import { NetworkPlayground } from './NetworkPlayground';
 import { RateTimingSection } from './RateTimingSection';
 import { SpikingSection } from './SpikingSection';
 import { registerNeurosynthModels } from './register';
 
 registerNeurosynthModels();
 
-type NeurosynthSection = 'artificial' | 'spiking' | 'rate';
+type NeurosynthSection = 'artificial' | 'playground' | 'spiking' | 'rate';
 
 const SECTIONS: readonly { readonly id: NeurosynthSection; readonly label: string }[] = [
   { id: 'artificial', label: 'Artificial network' },
+  { id: 'playground', label: 'Network playground' },
   { id: 'spiking', label: 'Spiking network' },
   { id: 'rate', label: 'Rate vs timing' },
 ];
@@ -60,6 +62,7 @@ export function NeurosynthWorkspace() {
       </div>
 
       {section === 'artificial' ? <ArtificialSection /> : null}
+      {section === 'playground' ? <NetworkPlayground /> : null}
       {section === 'spiking' ? <SpikingSection /> : null}
       {section === 'rate' ? <RateTimingSection /> : null}
     </div>

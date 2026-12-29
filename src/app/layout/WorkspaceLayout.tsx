@@ -14,11 +14,11 @@ export function WorkspaceLayout() {
   return (
     <div className="flex min-h-dvh flex-col bg-paper">
       <ScrollToTop />
-      <a href="#main-content" className="skip-link">
+      <a href="#main-content" className="skip-link print:hidden" data-print-hide>
         Skip to content
       </a>
       <WorkspaceHeader current={current} />
-      <main id="main-content" tabIndex={-1} className="flex-1 pb-24 focus:outline-none md:pb-0">
+      <main id="main-content" tabIndex={-1} className="flex-1 pb-24 focus:outline-none md:pb-0 print:pb-0">
         <Suspense fallback={<PageLoading />}>
           <Outlet />
         </Suspense>
