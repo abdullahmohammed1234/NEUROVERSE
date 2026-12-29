@@ -162,6 +162,97 @@ describe('sweep point generation and validation', () => {
     expect(validateSweepConfig(duplicateEpochs).issues.map((issue) => issue.message).join(' ')).toMatch(/duplicate values/i);
   });
 
+  it('validates fixed overrides against the effective configuration and rejects invalid overrides', () => {
+    const overrides = (value: unknown) => value as NonNullable<SweepConfig['fixedParameterOverrides']>;
+    const unknown = validateSweepConfig(
+      lifConfig({ fixedParameterOverrides: overrides({ notAParameter: 1 }) }),
+    );
+    expect(unknown.valid).toBe(false);
+    expect(unknown.issues.map((issue) => issue.message).join(' ')).toMatch(
+      /Unknown fixed parameter override "notAParameter"/,
+    );
+
+    const swept = validateSweepConfig(
+      lifConfig({ fixedParameterOverrides: overrides({ currentAmplitude: 3 }) }),
+    );
+    expect(swept.valid).toBe(false);
+    expect(swept.issues.map((issue) => issue.message).join(' ')).toMatch(/swept parameter/i);
+
+    const nonFinite = validateSweepConfig(
+      lifConfig({ fixedParameterOverrides: overrides({ threshold: Number.NaN }) }),
+    );
+    expect(nonFinite.valid).toBe(false);
+    expect(nonFinite.issues.map((issue) => issue.message).join(' ')).toMatch(/finite number/);
+
+    const wrongType = validateSweepConfig(
+      lifConfig({ fixedParameterOverrides: overrides({ threshold: '-50' }) }),
+    );
+    expect(wrongType.valid).toBe(false);
+    expect(wrongType.issues.map((issue) => issue.message).join(' ')).toMatch(/must be a number/i);
+
+    const outOfRange = validateSweepConfig(
+      lifConfig({ fixedParameterOverrides: overrides({ threshold: -10 }) }),
+    );
+    expect(outOfRange.valid).toBe(false);
+    expect(outOfRange.issues.map((issue) => issue.message).join(' ')).toMatch(/at most -20/);
+
+    // Cross-parameter and initial-condition validation uses the effective override.
+    const crossConstraint = validateSweepConfig(
+      lifConfig({ fixedParameterOverrides: overrides({ resetPotential: -50 }) }),
+    );
+    expect(crossConstraint.valid).toBe(false);
+    expect(crossConstraint.issues.map((issue) => issue.message).join(' ')).toMatch(
+      /Point 1.*Threshold must be greater than the reset potential/,
+    );
+
+    const seeded: SweepConfig = {
+      title: 'Hopfield noise sweep',
+      researchQuestion: '',
+      modelId: 'memora-hopfield',
+      parameterKey: 'noiseProbability',
+      min: 0,
+      max: 0.4,
+      pointCount: 2,
+      seedPolicy: { mode: 'fixed', baseSeed: 3 },
+      fixedParameterOverrides: overrides({ seed: 4 }),
+    };
+    const seedOverride = validateSweepConfig(seeded);
+    expect(seedOverride.valid).toBe(false);
+    expect(seedOverride.issues.map((issue) => issue.message).join(' ')).toMatch(
+      /seed parameter.*seed policy/i,
+    );
+  });
+
+  it('validates and applies valid fixed overrides to every sweep point', async () => {
+    const config = lifConfig({ fixedParameterOverrides: { threshold: -50, membraneResistance: 20 } });
+    expect(validateSweepConfig(config).valid).toBe(true);
+    const fixed = fixedParametersForConfig(config);
+    expect(fixed.threshold).toBe(-50);
+    expect(fixed.membraneResistance).toBe(20);
+
+    const record = await executeSweep(config, { now: fixedNow() });
+    expect(record.fixedParameters.threshold).toBe(-50);
+    expect(record.fixedParameters.membraneResistance).toBe(20);
+    for (const point of record.points) {
+      expect(point.status).toBe('completed');
+      expect(point.parameters.currentAmplitude).toBe(point.parameterValue);
+      expect(point.parameters.threshold).toBe(-50);
+      expect(point.parameters.membraneResistance).toBe(20);
+    }
+
+    let clockCalled = false;
+    await expect(
+      executeSweep(lifConfig({ fixedParameterOverrides: { notAParameter: 1 } as never }), {
+        now: fixedNow(),
+        clock: () => {
+          clockCalled = true;
+          return 0;
+        },
+      }),
+    ).rejects.toThrow(/Unknown fixed parameter override/);
+    expect(clockCalled).toBe(false);
+  });
+
   it('keeps every non-swept parameter fixed and applies the explicit seed policy', () => {
     const config = defaultSweepConfig('neurogenesis-lif', 'currentAmplitude');
     const fixed = fixedParametersForConfig(config);
@@ -241,6 +332,25 @@ describe('actual sweep execution and sensitivity', () => {
     // LIF sweep deterministic and repeatable on the same runtime.
     const repeat = await executeSweep(config, { now: fixedNow() });
     expect(repeat.points.map((point) => point.summary)).toEqual(record.points.map((point) => point.summary));
+  });
+
+  it('records real per-point compute time measured after executeExperiment completes', async () => {
+    const ticks = [1000, 1000, 1007.25, 1010, 1014.5, 1030];
+    let cursor = 0;
+    const clock = () => {
+      const value = ticks[cursor];
+      cursor += 1;
+      if (value === undefined) throw new Error('Unexpected clock call');
+      return value;
+    };
+    const record = await executeSweep(lifConfig({ min: 1, max: 5, pointCount: 2 }), {
+      now: fixedNow(),
+      clock,
+    });
+    expect(record.points.map((point) => point.execution?.computeTimeMs)).toEqual([7.25, 4.5]);
+    expect(record.execution.computeTimeMs).toBe(30);
+    expect(cursor).toBe(ticks.length);
+    expect(record.points.every((point) => point.status === 'completed')).toBe(true);
   });
 
   it('supports seeded sweeps, explicit fixed/increment seed policies, and null normalization at zero reference', async () => {
@@ -376,6 +486,11 @@ describe('sweep JSON export/import and storage integrity', () => {
       { name: 'tampered metric', text: mutate((draft) => { draft.sweep.points[0].metrics.spikeCount = 999; }), pattern: /disagrees with the actual stored summary/i },
       { name: 'bad fixed config', text: mutate((draft) => { draft.sweep.fixedParameters.threshold = -100; }), pattern: /Stored fixed configuration is invalid/i },
       { name: 'missing points', text: mutate((draft) => { draft.sweep.points = []; }), pattern: /points must be a non-empty list/i },
+      { name: 'deterministic seed applied', text: mutate((draft) => { draft.sweep.points[0].seedApplied = 7; }), pattern: /seedApplied must be 0/i },
+      { name: 'fake seeded point', text: mutate((draft) => { draft.sweep.points[0].randomness = 'seeded'; draft.sweep.points[0].seedUsed = 0; }), pattern: /randomness disagrees with the stored summary/i },
+      { name: 'deterministic point with seed used', text: mutate((draft) => { draft.sweep.points[0].seedUsed = 3; }), pattern: /deterministic point must have seedUsed = null/i },
+      { name: 'tampered initial condition', text: mutate((draft) => { draft.sweep.points[0].initialCondition = 9999; }), pattern: /initialCondition does not match/i },
+      { name: 'invalid point configuration', text: mutate((draft) => { draft.sweep.points[0].parameters.threshold = -500; draft.sweep.points[0].initialCondition = 0; }), pattern: /configuration is invalid|initialCondition does not match/i },
     ];
     for (const testCase of cases) {
       const result = parseSweepImport(testCase.text);
@@ -383,6 +498,64 @@ describe('sweep JSON export/import and storage integrity', () => {
       expect(result.record, testCase.name).toBeUndefined();
       expect(result.errors.join(' '), testCase.name).toMatch(testCase.pattern);
     }
+  });
+
+  it('rejects imported sweeps whose seeds or point configurations do not follow the declared policy', async () => {
+    const record = await executeSweep(
+      {
+        title: 'Hopfield noise sweep',
+        researchQuestion: 'How does cue noise affect retrieval?',
+        modelId: 'memora-hopfield',
+        parameterKey: 'noiseProbability',
+        min: 0,
+        max: 0.4,
+        pointCount: 3,
+        seedPolicy: { mode: 'fixed', baseSeed: 3 },
+      },
+      { now: fixedNow() },
+    );
+    const exported = exportSweepJson(record, '2026-12-29T13:00:00.000Z');
+    expect(parseSweepImport(exported).ok).toBe(true);
+    const mutate = (fn: (draft: any) => void): string => {
+      const draft = JSON.parse(exported);
+      fn(draft);
+      return JSON.stringify(draft);
+    };
+
+    const wrongPolicy = mutate((draft) => {
+      draft.sweep.seedPolicy.baseSeed = 4;
+    });
+    const wrongPolicyResult = parseSweepImport(wrongPolicy);
+    expect(wrongPolicyResult.ok).toBe(false);
+    expect(wrongPolicyResult.errors.join(' ')).toMatch(/seedApplied does not follow the declared seed policy/i);
+
+    const wrongPointSeed = mutate((draft) => {
+      const point = draft.sweep.points[1];
+      point.seedApplied = 9;
+      point.seedUsed = 9;
+      point.parameters.seed = 9;
+    });
+    const wrongPointSeedResult = parseSweepImport(wrongPointSeed);
+    expect(wrongPointSeedResult.ok).toBe(false);
+    expect(wrongPointSeedResult.errors.join(' ')).toMatch(/seedApplied does not follow the declared seed policy/i);
+
+    const wrongSeedUsed = mutate((draft) => {
+      draft.sweep.points[1].seedUsed = 8;
+    });
+    const wrongSeedUsedResult = parseSweepImport(wrongSeedUsed);
+    expect(wrongSeedUsedResult.ok).toBe(false);
+    expect(wrongSeedUsedResult.errors.join(' ')).toMatch(/seedUsed must equal seedApplied/i);
+
+    const failedWithSeededPoint = mutate((draft) => {
+      draft.sweep.points[1].status = 'failed';
+      draft.sweep.points[1].summary = null;
+      draft.sweep.points[1].execution = null;
+      draft.sweep.points[1].metrics = { cueBitErrors: null, bitErrorsAfter: null, retrievalAccuracy: null, energyFinal: null };
+    });
+    const failedWithSeededPointResult = parseSweepImport(failedWithSeededPoint);
+    expect(failedWithSeededPointResult.ok).toBe(false);
+    expect(failedWithSeededPointResult.errors.join(' ')).toMatch(/failed point must have randomness = null/i);
+    expect(failedWithSeededPointResult.errors.join(' ')).toMatch(/failed point must have seedUsed = null/i);
   });
 
   it('sanitizes stored sweeps, caps at 24, deduplicates IDs, and uses a separate versioned store', async () => {

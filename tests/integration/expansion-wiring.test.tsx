@@ -41,7 +41,7 @@ describe('NEUROVERSE 1.0 expansion wiring', () => {
     expect(screen.getByTestId('neurochallenges-workspace')).toBeInTheDocument();
     expect(useExperimentHistoryStore.getState().entries).toHaveLength(0);
 
-    expect(screen.getByRole('button', { name: 'Switch laboratory' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Laboratories — switch laboratory' })).toBeInTheDocument();
   });
 
   it('opens M9 NeuroChallenges embedded in DISCOVERY', async () => {

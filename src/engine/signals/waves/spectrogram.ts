@@ -15,8 +15,8 @@ import { WAVES_TIME_EPSILON } from './parameters';
  *   time between frames = H / fs = 0.125 s
  * Only full frames contained in the signal are used:
  *   frameCount = floor((N − L) / H) + 1, starts at m·H; frame centre time
- *   (m·H + L/2) / fs. The first and last 0.25 s of the signal are therefore
- *   not covered by any frame.
+ *   (m·H + L/2) / fs. No frame centre lies in the first or last 0.25 s of the
+ *   signal, although the first and last frames still overlap those edges.
  *
  * Each frame is scaled like the amplitude spectrum (single-sided, coherent
  * gain corrected, in mV): a bin-centred sinusoid of amplitude A peaks at ≈ A.

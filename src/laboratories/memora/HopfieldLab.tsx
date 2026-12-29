@@ -822,7 +822,7 @@ export function HopfieldLab() {
             removed, so the weight matrix is symmetric with a zero diagonal.
           </p>
 
-          <div className="mt-5 overflow-x-auto rounded-sm border border-line bg-paper px-4 py-4 font-mono text-[13px] leading-7 text-ink">
+          <div tabIndex={0} role="region" aria-label="Scrollable equations" className="mt-5 overflow-x-auto rounded-sm border border-line bg-paper px-4 py-4 font-mono text-[13px] leading-7 text-ink">
             <p className="whitespace-nowrap">
               w_ij = (1 / <span className="text-jade-text">N</span>) · Σ_μ x_i^μ x_j^μ · (i ≠ j),  w_ii = 0
             </p>

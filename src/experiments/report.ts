@@ -92,14 +92,14 @@ function resolveReferences(ids: readonly string[]): { resolved: ResolvedReportRe
   return { resolved, missing };
 }
 
-function statusLabel(record: ExperimentRecord): string {
+export function statusLabel(record: ExperimentRecord): string {
   if (record.execution.status === 'archived') return 'Archived (model version unavailable)';
   if (record.origin === 'imported') return 'Imported stored results (not recomputed in this build)';
   if (record.origin === 'recomputed') return 'Recomputed in this build and saved';
   return 'Executed in DISCOVERY';
 }
 
-function originLabel(record: ExperimentRecord): string {
+export function originLabel(record: ExperimentRecord): string {
   if (record.origin === 'imported') return 'Imported from a portable NEUROVERSE experiment file';
   if (record.origin === 'recomputed') return 'Recomputed from stored configuration';
   return 'Created in this browser';
@@ -115,10 +115,12 @@ export function buildExperimentReport(record: ExperimentRecord, generatedAt = ne
   const adapter = getExperimentAdapter(record.modelId);
   const modelAvailable = adapter !== undefined && adapter.modelVersion === record.modelVersion && record.execution.status !== 'archived';
   const modelName = adapter?.modelName ?? record.modelId;
-  const metrics = adapter
+  // Only the installed adapter for this exact model version may format metrics
+  // and charts. Archived imports keep their stored summary and output verbatim.
+  const metrics = modelAvailable && adapter
     ? adapter.metrics(record.summary, record.parameters as unknown as SimulationParameters, record.settings)
     : [];
-  const charts = adapter && record.output ? adapter.series(record.output, record.parameters as unknown as SimulationParameters) : [];
+  const charts = modelAvailable && adapter && record.output ? adapter.series(record.output, record.parameters as unknown as SimulationParameters) : [];
 
   let interpretation: string[];
   if (!modelAvailable) {
@@ -142,7 +144,7 @@ export function buildExperimentReport(record: ExperimentRecord, generatedAt = ne
   }
 
   const { resolved: references, missing: missingReferences } = resolveReferences(record.references);
-  const parameters = adapter?.parameters;
+  const parameters = modelAvailable ? adapter?.parameters : undefined;
 
   /* --------------------------------------------------------------- Markdown */
   const lines: string[] = [];
@@ -187,7 +189,7 @@ export function buildExperimentReport(record: ExperimentRecord, generatedAt = ne
     ],
   ));
   lines.push('');
-  lines.push(`**Scientific purpose (from registered model metadata).** ${adapter?.description ?? 'The model description is unavailable in this build. The stored experiment record remains self-describing.'}`);
+  lines.push(`**Scientific purpose (from registered model metadata).** ${modelAvailable && adapter?.description ? adapter.description : 'The model description is not registered for this record version in this build. The stored experiment record remains self-describing.'}`);
   lines.push('');
 
   lines.push('## C. Methods');
@@ -231,7 +233,7 @@ export function buildExperimentReport(record: ExperimentRecord, generatedAt = ne
       ['Record interval', record.settings.recordInterval === undefined ? 'Default' : displayValue(record.settings.recordInterval)],
       ['Randomness', record.randomness],
       ['Seed stored', String(record.seed)],
-      ['Seed parameter', adapter?.seed.parameterKey ?? 'None (model is deterministic or seed is not a parameter)'],
+      ['Seed parameter', modelAvailable ? adapter?.seed.parameterKey ?? 'None (model is deterministic or seed is not a parameter)' : 'Unavailable for archived model version'],
       ['Step count', record.execution.stepCount === null ? 'Not available' : String(record.execution.stepCount)],
       ['Compute time', record.execution.computeTimeMs === null ? 'Not available' : `${displayValue(record.execution.computeTimeMs)} ms`],
       ['Application version at execution', record.execution.appVersion ?? 'Not available'],
@@ -239,7 +241,7 @@ export function buildExperimentReport(record: ExperimentRecord, generatedAt = ne
     ],
   ));
   lines.push('');
-  lines.push(`**Numerical method.** ${adapter ? `The experiment called the existing ${adapter.modelName} engine (model ${adapter.modelId} v${adapter.modelVersion}). ${record.settings.unit === 'steps' ? 'Simulation settings are counted in steps.' : `Settings are expressed in ${record.settings.unit}.`}` : 'The numerical method description is unavailable because the model is not present in this build.'}`);
+  lines.push(`**Numerical method.** ${modelAvailable && adapter ? `The experiment called the existing ${adapter.modelName} engine (model ${adapter.modelId} v${adapter.modelVersion}). ${record.settings.unit === 'steps' ? 'Simulation settings are counted in steps.' : `Settings are expressed in ${record.settings.unit}.`}` : 'The numerical method description is unavailable for this model version in this build, so the stored settings and summary are reported as preserved data.'}`);
   lines.push('');
 
   lines.push('## D. Results');
@@ -294,7 +296,9 @@ export function buildExperimentReport(record: ExperimentRecord, generatedAt = ne
 
   lines.push('## F. Limitations');
   lines.push('');
-  lines.push('The limitations below are taken from the registered model metadata and the scientific scope of NEUROVERSE.');
+  lines.push(modelAvailable
+    ? 'The limitations below are taken from the registered model metadata and the scientific scope of NEUROVERSE.'
+    : 'The limitations below are preserved from the stored record and the scientific scope of NEUROVERSE; this build cannot confirm them against registered model metadata for this model version.');
   lines.push('');
   for (const limitation of record.limitations) lines.push(`- ${limitation}`);
   lines.push('- This report describes a simplified computational model run in a browser. It is not a peer-reviewed publication, does not establish scientific validity, and must not be used for medical, diagnostic, or treatment decisions.');

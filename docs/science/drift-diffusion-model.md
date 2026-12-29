@@ -1,7 +1,7 @@
 # Drift Diffusion Model of Two-Choice Decisions (`cognition-ddm`)
 
 **Model ID:** `cognition-ddm` · **Version:** `1.0.0` · **Laboratory:** COGNITION
-**Experiment ID:** `cognition-c01-drift-diffusion` · **Engine spec:** `0.2.0` · **App version:** `0.4.0`
+**Experiment ID:** `cognition-c01-drift-diffusion` · **Engine spec:** `0.2.0` · **App version:** `1.0.0`
 
 This document describes the COGNITION drift diffusion model (DDM) in NEUROVERSE. It matches `src/engine/cognition/ddm/` (`parameters.ts`, `model.ts`) and the COGNITION workspace in `src/laboratories/cognition/CognitionWorkspace.tsx`.
 

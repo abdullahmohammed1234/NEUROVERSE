@@ -1,7 +1,7 @@
 # Current-Based Spiking Network with LIF Output Neurons (`neurosynth-spiking-network`)
 
 **Model ID:** `neurosynth-spiking-network` · **Version:** `1.0.0` · **Laboratory:** NEUROSYNTH
-**Experiment ID:** `neurosynth-n02-spiking-network` · **Engine spec:** `0.2.0` · **App version:** `0.4.0`
+**Experiment ID:** `neurosynth-n02-spiking-network` · **Engine spec:** `0.2.0` · **App version:** `1.0.0`
 
 This document describes NEUROSYNTH Model B, the small current-based spiking network in NEUROVERSE. It matches `src/engine/networks/spiking/` (`parameters.ts`, `model.ts`) and the **Spiking network** section of the NEUROSYNTH workspace in `src/laboratories/neurosynth/SpikingSection.tsx`.
 
@@ -50,7 +50,7 @@ With timestep \(\Delta t =\) `settings.dt` (default 1 ms), the current over step
 I_k = I_{k-1}\, e^{-\Delta t / \tau_s} + \sum_{t_e \in (t_{k-1},\, t_k]} w\, e^{-(t_k - t_e)/\tau_s}.
 \]
 
-The resulting \(I_k\) is held constant over the LIF step from \(t_{k-1}\) to \(t_k\). An input spike at \(t_e\) therefore acts at its arrival time with weight \(w\), then decays exponentially. This is a first-order approximation of continuous drive: sub-step input timing is absorbed into the boundary current, and smaller \(\Delta t\) resolves it more finely.
+The resulting \(I_k\) is held constant over the LIF step from \(t_{k-1}\) to \(t_k\). Because \(I_k\) includes every input spike in \((t_{k-1}, t_k]\), it is evaluated at the step end and then applied across the step ending at \(t_k\); a sub-step input spike can therefore affect the output membrane before its exact arrival time. This is a first-order end-boundary approximation of continuous drive, and smaller \(\Delta t\) resolves sub-step timing more finely.
 
 ### 2.4 Output firing rate
 

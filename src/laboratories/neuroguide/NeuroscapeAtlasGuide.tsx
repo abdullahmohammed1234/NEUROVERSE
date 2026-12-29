@@ -192,7 +192,7 @@ export function NeuroscapeAtlasGuide({
               <div>
                 <dt className="label-mono text-muted">Schematic representation</dt>
                 <dd className="mt-0.5 text-ink-soft">
-                  {region.bilateral ? 'Bilateral representation' : 'Midline representation'} · {region.shapes.length} ellipsoid{region.shapes.length === 1 ? '' : 's'} · display geometry only
+                  {region.bilateral ? 'Bilateral representation' : 'Midline representation'} · coarse display geometry only
                 </dd>
               </div>
             </dl>

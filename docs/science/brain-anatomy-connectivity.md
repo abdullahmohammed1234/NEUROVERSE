@@ -17,9 +17,9 @@ A second purpose is representational honesty. Rather than drawing every pair of 
 ## 2. Representation and geometry
 
 - **Ten regions** (IDs): `frontal` (frontal lobe), `parietal` (parietal lobe), `temporal` (temporal lobe), `occipital` (occipital lobe), `cerebellum`, `brainstem`, `hippocampus`, `amygdala`, `thalamus`, `basal-ganglia` (basal ganglia).
-- Each region is drawn as one (midline) or two (bilateral) ellipsoids. Coordinates are display parameters chosen so the schematic reads clearly; they are not stereotaxic coordinates or measurements.
-- **Bilateral regions** have a left and a right shape mirrored across \\(x = 0\\) (`side: 'left'` with \\(x < 0\\), `side: 'right'` with \\(x > 0\\), identical \\(y, z\\), radii, and rotation). Bilateral: frontal, parietal, temporal, occipital, cerebellum, hippocampus, amygdala, basal ganglia. **Midline** regions are drawn once at \\(x = 0\\): brainstem, thalamus.
-- Shapes may have a small rotation (three Euler angles in radians). Cortical lobes are rendered semi-transparent by the viewer so deeper structures remain visible; this is a viewing aid, not an anatomical cutaway through a real brain.
+- The viewer combines a procedural folded cortical shell for the cerebrum, a separate shaped cerebellum mesh, a tapered brainstem mesh, and coarse display volumes for deep structures. All proportions, centres, radii, and lobe boundaries are display parameters chosen so the schematic reads clearly; they are not stereotaxic coordinates or measurements.
+- **Bilateral regions** have left and right display shapes mirrored across \\(x = 0\\) (`side: 'left'` with \\(x < 0\\), `side: 'right'` with \\(x > 0\\), identical \\(y, z\\), radii, and rotation). Bilateral: frontal, parietal, temporal, occipital, cerebellum, hippocampus, amygdala, thalamus, basal ganglia (nine regions). The only **midline** region is the brainstem, drawn once at \\(x = 0\\). The thalamus is represented bilaterally even though its row summarises the thalamus as a single region.
+- The cortical shell is solid by default and becomes translucent when a deep region, deep connection, or path involving a deep structure is selected; this is a viewing aid, not an anatomical cutaway through a real brain. Coarse deep volumes and highlighted connection tubes are revealed at the same time.
 - The schematic note is shown at the top of the workspace (`BRAIN_SCHEMATIC_NOTE`) and repeated in fewer words in the 3D caption.
 - Each region carries: name, short label, group (`cerebral-cortex`, `subcortical`, `hindbrain`, `brainstem`), bilateral flag, location summary, three or more broad functional associations, two or more nuance notes about limits of localisation, and verified references.
 
@@ -37,7 +37,7 @@ A second purpose is representational honesty. Rather than drawing every pair of 
 | Brainstem | brainstem | no | Midbrain, pons, and medulla collapsed into one region; conduit for ascending and descending pathways; vital autonomic and arousal functions; many nuclei and fibre tracts; not a passive relay |
 | Hippocampus | subcortical | yes | Episodic memory and spatial navigation; not a single "memory centre"; memory depends on distributed networks |
 | Amygdala | subcortical | yes | Complex of nuclei (basolateral, central, others); not a single "fear centre"; negative and positive salience; distributed emotion regulation |
-| Thalamus | subcortical | no | Many nuclei with distinct inputs and outputs; relay and gating; not one uniform structure; shown as a single midline volume |
+| Thalamus | subcortical | yes | Many nuclei with distinct inputs and outputs; relay and gating; not one uniform structure; represented as one lumped bilateral region (left and right coarse volumes) |
 | Basal ganglia | subcortical | yes | Striatum, pallidum, STN, substantia nigra; direct, indirect, and hyperdirect pathways are teaching simplifications; linked to NEUROPATH |
 
 ### Connections (18)
@@ -101,11 +101,12 @@ Individual region and connection entries cite the subset relevant to them. Bibli
 ## 5. Numerical, 3D, and visualization method
 
 - **3D rendering:** React Three Fiber (`@react-three/fiber`) and Three.js, loaded through `React.lazy(() => import('./BrainViewer3D'))` inside a `Suspense` boundary and an error boundary. Three.js is not part of the NEUROSCAPE workspace chunk and is not loaded by any other laboratory.
-- **Geometry:** each region shape is an ellipsoid drawn with a single shared unit `SphereGeometry` scaled per region and disposed on unmount. Region shapes are clickable (pointer events select the region) and non-selected regions remain translucent so internal structures and connection tubes are visible.
-- **Connections in 3D:** highlighted connections of the selected region, selected connection, or active guided path are drawn as curved tubes (`TubeGeometry` along a `CatmullRomCurve3` through the start anchor, a lifted midpoint, and the end anchor) between region anchors. Tubes are rebuilt when the highlighted set changes, and every previous geometry is disposed on update and unmount (no geometry or material leak). In 3D, tube colour identifies the type: jade = anatomical, orange = simplified educational pathway, grey = functional association. The legend and lists use solid, dashed, and dotted line samples for the same types. Only curated connections in the highlight set are drawn; unrelated regions are never connected merely because they are functionally related.
+- **Geometry:** the cerebrum is a single procedural folded cortical shell built from a superellipsoid base with gyral folding, tapered poles, temporal bulges, a dorsal interhemispheric fissure, central and Sylvian grooves, and per-vertex lobe weights (128 × 88 sphere resolution). The cerebellum and brainstem are separate procedural meshes. Deep structures use coarse ellipsoid display volumes from the registry (scaled in the viewer); the shell has per-face lobe labels, so clicking a lobe selects that cortical region. Deep volumes are hidden until a deep region, a deep connection, or a guided path containing a deep region is selected, at which point the shell fades and the deep volumes become visible. Geometry is static and disposed on unmount.
+- **Connections in 3D:** highlighted connections of the selected region, selected connection, or active guided path are drawn as curved tubes (`TubeGeometry` along a `CatmullRomCurve3` through the start anchor, a lifted midpoint, and the end anchor) between region anchors. Anchors are display positions; connection endpoints use small deterministic offsets so overlapping tubes remain distinguishable. Tubes are drawn as a transparent overlay so they stay visible over the brain and faded shell, and selected tubes receive a stronger emphasis. Tubes are rebuilt when the highlighted set changes, and every previous geometry is disposed on update and unmount (no geometry or material leak). In 3D, tube colour identifies the type: jade = anatomical, orange = simplified educational pathway, grey = functional association. The legend and lists use solid, dashed, and dotted line samples for the same types. Only curated connections in the highlight set are drawn; unrelated regions are never connected merely because they are functionally related.
 - **Rendering on demand:** the canvas uses `frameloop="demand"`. A frame is requested only when state changes (rotation, zoom, selection, highlight). There is no continuous animation loop. Under `prefers-reduced-motion: reduce`, camera rotation and zoom changes apply immediately without easing.
 - **Light and dark themes:** colours come from the CSS visualisation tokens (`--viz-surface`, `--viz-line`, `--viz-line-strong`, `--viz-node`, `--viz-node-jade`, `--viz-node-inhib`, `--viz-signal`, `--viz-signal-soft`, `--viz-label`), so the schematic follows the active theme.
 - **WebGL detection:** the workspace probes for a WebGL2/WebGL context (`document.createElement('canvas').getContext(...)`). If unavailable, or if the viewer throws or fails to load, a fallback panel (`ns-3d-fallback`) explains that the 3D view is unavailable and that the navigator, region detail, connection list, and guided paths work without 3D.
+- **Pointer interaction:** dragging the canvas rotates the view, and canvas buttons (zoom and Reset view) do not start a drag; the region navigator and lists remain the keyboard-accessible path.
 - **Accessible non-3D navigation:** the region navigator (search, group filter, list of buttons with `aria-pressed`), region detail, connection list (buttons with `aria-pressed`), guided path buttons, and path contents provide full access to the same data without the canvas. The 3D canvas region has an `aria-label` describing the schematic and pointing to the region list for keyboard and non-3D access.
 - **Filtering:** `filterBrainRegions(query, group)` matches the lower-cased query against name, short label, group label, functions, and nuance, after applying the group filter. Empty results show a message and a `Reset filters` button.
 
@@ -131,7 +132,7 @@ Integration tests (`tests/integration/neuroscape-workspace.test.tsx`) cover the 
 
 ## 8. Expected behaviour
 
-- With WebGL available, the explorer shows ten labelled or hoverable ellipsoid regions (bilateral pairs plus two midline structures) inside 3D axes; dragging rotates the scene, zoom changes scale within limits, and Reset view returns to the initial camera. Selecting a region highlights it and its curated connection tubes.
+- With WebGL available, the explorer shows a unified folded cortical shell with two hemispheres and four labelled cortical lobes, a shaped cerebellum, and a tapered brainstem; selecting a deep region or connection fades the shell to reveal the coarse deep volumes. Dragging rotates the scene, zoom changes scale within limits, and Reset view returns to the initial camera. Selecting a region highlights it and its curated connection tubes.
 - With WebGL unavailable, the 3D frame shows the fallback message while every region, connection, and path remains reachable through the navigator and lists.
 - Searching "memory" lists hippocampus, amygdala, and any other region whose text mentions memory; switching to the Cerebral cortex group keeps only matching cortical regions (or shows the empty message). Reset filters restores all ten regions.
 - Following the basal ganglia loop path selects the frontal lobe, highlights the loop's three regions and three connections, and shows the note that parallel loops and pathway details are not resolved. Stepping to the basal ganglia shows its detail; choosing the frontal → basal ganglia connection selects that edge and exits path mode.
@@ -141,6 +142,7 @@ Integration tests (`tests/integration/neuroscape-workspace.test.tsx`) cover the 
 ## 9. Verification tests
 
 - `tests/unit/brain-anatomy.test.ts` (6 tests): registry completeness and geometry, cautious language, connection validity and types, documented connection classification and simplification caveats, guided-path consistency, filtering.
+- `tests/unit/brain-geometry.test.ts` (3 tests): cortical shell geometry, lobe counts, and bounds; per-vertex lobe-weight simplex and lobe classification; cerebellum and brainstem mesh bounds.
 - `tests/unit/neurotransmitter-profiles.test.ts` (4 tests): separate NEUROCHEM data, see the neurotransmission document.
 - `tests/integration/neuroscape-workspace.test.tsx` (5 tests): explorer shell and fallback, selection and connection types, search/filter/empty state, guided paths, cautious referenced content and no history.
 - `tests/unit/model-registry.test.ts`: NEUROSCAPE has no registered model.
@@ -154,14 +156,14 @@ See the five references listed in section 3. The reference registry (`src/resear
 ## 11. Assumptions
 
 - Ten coarse regions are enough for an orientation tool; lobes and subcortical structures are treated as single regions even though each contains many functionally distinct areas and nuclei.
-- Ellipsoid centres, radii, and rotations chosen for readability are an acceptable schematic representation; no claim of scale, shape accuracy, or stereotaxic position is made.
+- Procedural shell proportions, lobe boundaries, and coarse deep-volume centres and radii chosen for readability are an acceptable schematic representation; no claim of scale, shape accuracy, or stereotaxic position is made.
 - The three-type classification (anatomical, simplified educational pathway, functional association) is sufficient to keep the diagram honest. Where a real pathway is polysynaptic or a functional link is not a direct projection, the entry text says so.
 - Reference textbooks and the cited primary literature are appropriate sources for the level of summary given.
 - Two regions with a functional relationship should not be drawn as connected unless a curated entry explicitly exists.
 
 ## 12. Limitations
 
-- **Not an atlas, scan, connectome, or surgical reference.** Shapes are ellipsoids, not anatomy; positions are not coordinates. It must not be used for diagnosis, surgery, or any clinical decision.
+- **Not an atlas, scan, connectome, or surgical reference.** The shell, lobe boundaries, and deep volumes are simplified schematic forms, not anatomy; positions are not coordinates. It must not be used for diagnosis, surgery, or any clinical decision.
 - **Very small coverage.** Ten regions and eighteen connections collapse brainstem nuclei, individual thalamic nuclei, striatal subregions, cortical areas, and white-matter tracts. Most connections in the brain are absent.
 - **Functional summaries are broad.** They do not imply sole responsibility of a region for a function, do not capture individual differences, and do not replace primary literature.
 - **Some edges compress real pathways.** Educational pathways and the anatomical edges that represent polysynaptic routes simplify connectivity; a single edge can stand for several relays.

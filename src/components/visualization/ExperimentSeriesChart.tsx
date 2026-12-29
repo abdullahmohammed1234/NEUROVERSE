@@ -76,7 +76,7 @@ export function ExperimentSeriesChart({ series, className, compact = false }: Ex
 
   return (
     <div className={cn('min-w-0', className)}>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Scrollable chart">
         <svg
           viewBox={`0 0 ${WIDTH} ${height}`}
           role="img"

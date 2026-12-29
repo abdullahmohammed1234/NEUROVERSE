@@ -122,7 +122,7 @@ export function SignalTimePlot({ result, zoomS, className }: SignalTimePlotProps
 
   return (
     <div className={cn('min-w-0', className)}>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Scrollable chart">
         <svg
           viewBox={`0 0 ${TIME_WIDTH} ${TIME_HEIGHT}`}
           role="img"
@@ -289,7 +289,7 @@ export function SpectrumPlot({ result, mode, className }: SpectrumPlotProps) {
 
   return (
     <div className={cn('min-w-0', className)}>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Scrollable chart">
         <svg
           viewBox={`0 0 ${SPECTRUM_WIDTH} ${SPECTRUM_HEIGHT}`}
           role="img"

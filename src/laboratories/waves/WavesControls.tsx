@@ -61,7 +61,7 @@ function CompactNumberInput({
     <div className="min-w-0">
       <label htmlFor={id} className="block text-[10px] font-medium uppercase tracking-[0.06em] text-muted">
         {label}
-        <span className="ml-1 normal-case tracking-normal text-muted/80">({unit})</span>
+        <span className="ml-1 normal-case tracking-normal text-muted">({unit})</span>
       </label>
       <input
         id={id}
@@ -187,7 +187,7 @@ export function WavesControls({
                   onClick={() => removeComponent(index)}
                   disabled={componentCount <= WAVES_MIN_COMPONENTS}
                   aria-label={`Remove component ${index + 1}`}
-                  className="rounded-sm font-mono text-[10px] uppercase tracking-[0.08em] text-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex min-h-6 min-w-6 items-center justify-center rounded-sm px-1.5 font-mono text-[10px] uppercase tracking-[0.08em] text-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Remove
                 </button>
@@ -250,7 +250,7 @@ export function WavesControls({
             disabled={componentCount >= WAVES_MAX_COMPONENTS}
             aria-label="Add sinusoidal component"
           >
-            Add component
+            Add sinusoidal component
           </Button>
           <span className="text-[11px] leading-relaxed text-muted">
             Each component adds A · sin(2π f t + φ) with 0 &lt; f &lt; Nyquist.

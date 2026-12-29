@@ -673,7 +673,7 @@ function NeurochemModelSection() {
             rectangular release pulse drives a modelled extracellular concentration, and a single-site
             equilibrium equation converts concentration into fractional receptor occupancy.
           </p>
-          <div className="mt-5 overflow-x-auto rounded-sm border border-line bg-paper px-4 py-4 font-mono text-[13px] leading-7 text-ink">
+          <div tabIndex={0} role="region" aria-label="Scrollable equations" className="mt-5 overflow-x-auto rounded-sm border border-line bg-paper px-4 py-4 font-mono text-[13px] leading-7 text-ink">
             <p className="whitespace-nowrap">dC/dt = R(t) − k_c · C, &nbsp; C(0) = 0</p>
             <p className="whitespace-nowrap">R(t) = R for t ∈ [t_on, t_on + T_p), &nbsp; 0 otherwise</p>
             <p className="whitespace-nowrap">Exact step: C ← C·e^(−k_c Δ) + (R/k_c)·(1 − e^(−k_c Δ))</p>

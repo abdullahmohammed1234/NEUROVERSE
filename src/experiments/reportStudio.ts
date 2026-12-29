@@ -10,7 +10,7 @@ import { APP_VERSION } from '@/config/app';
 import { ENGINE_SPEC_VERSION } from '@/engine/core';
 import { getExperimentAdapter } from './catalog';
 import { compareExperiments, type ComparisonResult } from './compare';
-import { buildExperimentReport, type ExperimentReport } from './report';
+import { buildExperimentReport, originLabel, statusLabel, type ExperimentReport } from './report';
 import { compareSweeps, type SweepComparisonResult } from './sweepCompare';
 import type { ExperimentProtocol } from './protocol';
 import type { SweepRecord } from './sweep';
@@ -68,7 +68,9 @@ function appendComparison(lines: string[], a: ExperimentRecord, b: ExperimentRec
   lines.push('All values in this section are **derived statistics** computed from two stored records. They are not new model runs and do not constitute a significance test. Interpretations, hypotheses, and model outputs stay distinct.');
   lines.push('');
   lines.push(`- Record A: ${a.title} (${a.id})`);
+  lines.push(`  - Origin: ${originLabel(a)}; status: ${statusLabel(a)}.`);
   lines.push(`- Record B: ${b.title} (${b.id})`);
+  lines.push(`  - Origin: ${originLabel(b)}; status: ${statusLabel(b)}.`);
   lines.push(`- Compatibility verdict: ${comparison.badge}`);
   if (!comparison.comparable) {
     lines.push(`- Comparison refused: ${comparison.reason ?? 'The records are not compatible.'}`);
@@ -139,6 +141,10 @@ function appendSweepComparison(lines: string[], result: SweepComparisonResult): 
   lines.push('### Parameter-sweep comparison (derived)');
   lines.push('');
   lines.push(`- Verdict: ${result.badge}`);
+  if (result.warnings.length > 0) {
+    lines.push('- Provenance and comparability warnings:');
+    for (const warning of result.warnings) lines.push(`  - ${warning}`);
+  }
   if (!result.comparable) {
     lines.push(`- Comparison refused: ${result.reason ?? 'The sweeps are not compatible.'}`);
     lines.push('');
@@ -195,7 +201,7 @@ export function buildResearchReport(
   }
   lines.push('## Provenance statement');
   lines.push('');
-  lines.push('This report was generated from saved NEUROVERSE records. Original computed results, imported stored results, and recomputed results are labelled in Section A. Comparison deltas, range summaries and paired differences are derived statistics. A protocol is a plan, not proof. This is not a peer-reviewed research article and makes no claim of scientific or clinical validation.');
+  lines.push('This report was generated from saved NEUROVERSE records. Original computed results, imported stored results, and recomputed results are labelled where each record is introduced (Sections A and I). Comparison deltas, range summaries and paired differences are derived statistics. A protocol is a plan, not proof. This is not a peer-reviewed research article and makes no claim of scientific or clinical validation.');
   lines.push('');
   lines.push(`Generated ${generatedAt} by NEUROVERSE application ${APP_VERSION} (engine spec ${ENGINE_SPEC_VERSION}).`);
 

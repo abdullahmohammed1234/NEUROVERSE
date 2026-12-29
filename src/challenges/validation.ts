@@ -425,7 +425,7 @@ export function validateHopfieldChallengeConfig(config: ChallengeConfig): Valida
 /** Explicit objective function for the memory challenge, based on actual retrieval. */
 export function evaluateHopfieldChallenge(params: HopfieldParameters, iterationLimit: number): ChallengeEvaluation {
   const settings: SimulationSettings = { ...DEFAULT_HOPFIELD_SETTINGS, duration: iterationLimit };
-  const result = runHopfieldSimulation(params, settings, { seed: 0 });
+  const result = runHopfieldSimulation(params, settings);
   const summary = summarizeHopfieldResult(result);
   const corrupted = summary.cueBitErrors > 0;
   const criteria = [
@@ -459,7 +459,7 @@ export function executeHopfieldChallenge(config: ChallengeConfig): ChallengeRunO
   const params = hopfieldChallengeParams(config);
   const iterationLimit = configNumberBase(config).iterationLimit ?? Number.NaN;
   const settings: SimulationSettings = { ...DEFAULT_HOPFIELD_SETTINGS, duration: iterationLimit };
-  const result = runHopfieldSimulation(params, settings, { seed: 0 });
+  const result = runHopfieldSimulation(params, settings);
   const summary = summarizeHopfieldResult(result);
   const data = result.data;
   const energy = data.energyTrace;

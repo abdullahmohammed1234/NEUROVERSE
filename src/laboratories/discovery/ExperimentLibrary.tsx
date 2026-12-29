@@ -6,8 +6,9 @@ import { APP_VERSION } from '@/config/app';
 import type { SimulationParameters } from '@/engine/core';
 import { getExperimentAdapter, recomputeExperiment } from '@/experiments/catalog';
 import { compareExperiments } from '@/experiments/compare';
-import { exportExperimentJson, MAX_SAVED_EXPERIMENTS, parseExperimentImport } from '@/experiments/importExport';
+import { exportExperimentJson, MAX_IMPORT_CHARS, MAX_SAVED_EXPERIMENTS, parseExperimentImport } from '@/experiments/importExport';
 import type { ExperimentRecord } from '@/experiments/types';
+import { getLaboratory } from '@/laboratories/registry';
 import { useExperimentLibraryStore } from '@/stores/experimentLibraryStore';
 import { formatDecimal } from '@/utils/format';
 import { formatDateShort } from './DiscoveryBits';
@@ -32,8 +33,15 @@ function downloadText(filename: string, text: string, mime: string): void {
   URL.revokeObjectURL(url);
 }
 
-function configurationSummary(record: ExperimentRecord): string {
+function currentAdapterFor(record: ExperimentRecord) {
   const adapter = getExperimentAdapter(record.modelId);
+  return adapter && adapter.modelVersion === record.modelVersion && record.execution.status !== 'archived'
+    ? adapter
+    : undefined;
+}
+
+function configurationSummary(record: ExperimentRecord): string {
+  const adapter = currentAdapterFor(record);
   const parts: string[] = [];
   if (adapter) {
     for (const spec of adapter.parameters.slice(0, 3)) {
@@ -51,8 +59,8 @@ function configurationSummary(record: ExperimentRecord): string {
 }
 
 function resultSummary(record: ExperimentRecord): string {
-  const adapter = getExperimentAdapter(record.modelId);
-  if (!adapter) return 'Stored result summary preserved (model unavailable in this build).';
+  const adapter = currentAdapterFor(record);
+  if (!adapter) return 'Stored result summary preserved (model version unavailable in this build).';
   return adapter
     .metrics(record.summary, record.parameters as unknown as SimulationParameters, record.settings)
     .slice(0, 2)
@@ -202,6 +210,13 @@ export function ExperimentLibrary({ onOpenReport, onDuplicateConfig, onGoStudio 
     setFeedback(null);
     if (!file) return;
     try {
+      // Reject clearly oversized files before reading them into memory. The
+      // parser still enforces the exact character limit after decoding.
+      if (file.size > MAX_IMPORT_CHARS * 4) {
+        setImportErrors([`The file is larger than the ${MAX_IMPORT_CHARS.toLocaleString('en-US')} character import limit.`]);
+        if (fileInputRef.current) fileInputRef.current.value = '';
+        return;
+      }
       const text = await file.text();
       const result = parseExperimentImport(text);
       if (!result.ok || !result.record) {
@@ -403,7 +418,7 @@ export function ExperimentLibrary({ onOpenReport, onDuplicateConfig, onGoStudio 
             </div>
           ) : (
             <div className="space-y-6 px-4 py-4 sm:px-5">
-              <div className="overflow-x-auto">
+              <div tabIndex={0} role="region" aria-label="Scrollable comparison metric table" className="overflow-x-auto">
                 <table className="w-full min-w-[560px] border-collapse text-left text-sm">
                   <caption className="sr-only">Actual result metrics for the two compared experiments</caption>
                   <thead>
@@ -456,7 +471,7 @@ export function ExperimentLibrary({ onOpenReport, onDuplicateConfig, onGoStudio 
                     All compared parameters, initial conditions, timestep, duration, and seed are identical. Any difference in results comes from execution context, not configuration.
                   </p>
                 ) : (
-                  <div className="mt-2 overflow-x-auto">
+                  <div tabIndex={0} role="region" aria-label="Scrollable differing configuration table" className="mt-2 overflow-x-auto">
                     <table className="w-full min-w-[560px] border-collapse text-left text-sm">
                       <caption className="sr-only">Configuration values that differ between the two experiments</caption>
                       <thead>
@@ -480,7 +495,7 @@ export function ExperimentLibrary({ onOpenReport, onDuplicateConfig, onGoStudio 
                 )}
                 <details className="mt-2">
                   <summary className="cursor-pointer text-sm text-ink-soft">Show all compared configuration values</summary>
-                  <div className="mt-2 overflow-x-auto">
+                  <div tabIndex={0} role="region" aria-label="Scrollable full compared configuration table" className="mt-2 overflow-x-auto">
                     <table className="w-full min-w-[560px] border-collapse text-left text-sm">
                       <thead>
                         <tr className="border-b border-line">
@@ -561,7 +576,8 @@ export function ExperimentLibrary({ onOpenReport, onDuplicateConfig, onGoStudio 
         ) : (
           <ul className="mt-1 divide-y divide-line" data-testid="library-list">
             {filtered.map((record) => {
-              const adapter = getExperimentAdapter(record.modelId);
+              const adapter = currentAdapterFor(record);
+              const laboratoryName = getLaboratory(record.laboratoryId)?.name ?? record.laboratoryId;
               const badge = provenanceBadge(record);
               const selected = compareIds.includes(record.id);
               const pendingDelete = pendingDeleteId === record.id;
@@ -588,7 +604,7 @@ export function ExperimentLibrary({ onOpenReport, onDuplicateConfig, onGoStudio 
                     <div>
                       <dt className="label-mono text-muted">Model · laboratory</dt>
                       <dd className="mt-0.5 text-ink-soft">
-                        {adapter?.modelName ?? record.modelId} · {record.modelId} v{record.modelVersion} · {adapter?.laboratoryName ?? record.laboratoryId}
+                        {adapter?.modelName ?? record.modelId} · {record.modelId} v{record.modelVersion} · {adapter?.laboratoryName ?? laboratoryName}
                       </dd>
                     </div>
                     <div>
@@ -629,7 +645,7 @@ export function ExperimentLibrary({ onOpenReport, onDuplicateConfig, onGoStudio 
                   ) : null}
 
                   <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <Button variant="primary" size="sm" onClick={() => onOpenReport(record.id)} aria-label={`Open experiment ${record.title}`} data-testid="open-experiment">
+                    <Button variant="primary" size="sm" onClick={() => onOpenReport(record.id)} aria-label={`Open report: ${record.title}`} data-testid="open-experiment">
                       <Icon name="document" className="h-4 w-4" />
                       Open report
                     </Button>

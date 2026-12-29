@@ -7,6 +7,7 @@ import { ExperimentSeriesChart } from '@/components/visualization/ExperimentSeri
 import { APP_VERSION } from '@/config/app';
 import { ENGINE_SPEC_VERSION } from '@/engine/core';
 import { getExperimentAdapter } from '@/experiments/catalog';
+import { getLaboratory } from '@/laboratories/registry';
 import { exportExperimentJson } from '@/experiments/importExport';
 import { reportFilename } from '@/experiments/report';
 import { buildResearchReport, researchReportFilename } from '@/experiments/reportStudio';
@@ -72,7 +73,7 @@ function ReportSection({
 
 function DataTable({ headers, rows }: { readonly headers: readonly string[]; readonly rows: readonly (readonly string[])[] }) {
   return (
-    <div className="mt-3 overflow-x-auto">
+    <div tabIndex={0} role="region" aria-label="Scrollable data table" className="mt-3 overflow-x-auto">
       <table className="w-full min-w-[420px] border-collapse text-left text-sm">
         <thead>
           <tr className="border-b border-line-strong">
@@ -131,7 +132,9 @@ export function ExperimentReportView({ experimentId, onBackToLibrary, onRecomput
     );
   }
 
-  const adapter = getExperimentAdapter(record.modelId);
+  // Only the installed adapter for this exact model version may format a
+  // report. Archived records keep their stored parameters and summary verbatim.
+  const adapter = report.modelAvailable ? getExperimentAdapter(record.modelId) : undefined;
   const warnings: string[] = [];
   if (record.execution.status === 'archived') {
     warnings.push(
@@ -210,7 +213,7 @@ export function ExperimentReportView({ experimentId, onBackToLibrary, onRecomput
                   ? 'Recomputed in this build'
                   : 'Executed in this build'}
           </Badge>
-          {adapter && record.execution.status !== 'archived' ? (
+          {report.modelAvailable ? (
             <Button variant="ghost" size="sm" onClick={() => onRecompute(record.id)}>
               <Icon name="reset" className="h-4 w-4" />
               Recompute &amp; check summary
@@ -296,7 +299,7 @@ export function ExperimentReportView({ experimentId, onBackToLibrary, onRecomput
             <DataTable
               headers={['Field', 'Value']}
               rows={[
-                ['Laboratory', adapter?.laboratoryName ?? record.laboratoryId],
+                ['Laboratory', getLaboratory(record.laboratoryId)?.name ?? record.laboratoryId],
                 ['Model name', report.modelName],
                 ['Model ID', record.modelId],
                 ['Model version', record.modelVersion],
@@ -410,7 +413,12 @@ export function ExperimentReportView({ experimentId, onBackToLibrary, onRecomput
 
             <details className="mt-5 rounded-sm border border-line bg-paper px-3.5 py-3">
               <summary className="cursor-pointer text-sm font-medium text-ink">Stored result summary (JSON)</summary>
-              <pre className="mt-2 max-h-72 overflow-auto font-mono text-[11px] leading-relaxed text-ink-soft">
+              <pre
+                tabIndex={0}
+                role="region"
+                aria-label="Scrollable stored result summary JSON"
+                className="mt-2 max-h-72 overflow-auto font-mono text-[11px] leading-relaxed text-ink-soft"
+              >
                 {JSON.stringify(record.summary, null, 2)}
               </pre>
             </details>

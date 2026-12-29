@@ -188,7 +188,7 @@ test.describe('NEUROVERSE smoke', () => {
     await expect(page.getByTestId('history-entry')).toHaveCount(1);
 
     // The laboratory switcher opens the real M5 DISCOVERY workspace.
-    await page.getByRole('button', { name: /Switch laboratory\. Current: NEUROGENESIS/ }).click();
+    await page.getByRole('button', { name: /NEUROGENESIS — switch laboratory/ }).click();
     const drawer = page.getByRole('dialog', { name: 'Laboratories' });
     await expect(drawer).toBeVisible();
     await drawer.getByRole('link', { name: /DISCOVERY/ }).click();
@@ -884,7 +884,7 @@ test.describe('NEUROVERSE smoke', () => {
       neurosynthSources.filter((url) => /\/src\/engine\/cognition\/ddm\/model\.ts/.test(url)),
     ).toEqual([]);
 
-    // Opening NEUROPATH loads only its workspace; NEUPATH laboratories do not preload each other.
+    // Opening NEUROPATH loads only its workspace; M4 laboratories do not preload each other.
     requested.length = 0;
     await page.goto('/labs/neuropath');
     await expect(page.getByRole('heading', { level: 1, name: 'Basal Ganglia Circuit' })).toBeVisible();

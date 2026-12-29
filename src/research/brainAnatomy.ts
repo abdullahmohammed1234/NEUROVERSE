@@ -6,11 +6,13 @@
  * exploration paths. It contains no simulation model: NEUROSCAPE is an
  * anatomical and connectivity explorer.
  *
- * Geometry is a deliberately simplified educational schematic built from
- * ellipsoids. Shapes, positions, and sizes are display parameters, not
- * stereotaxic coordinates, not measurements, and not anatomically precise.
- * Each region is a coarse lumped label; real nuclei and areas are subdivided
- * and vary between individuals.
+ * Geometry is a deliberately simplified educational schematic. The viewer
+ * builds a procedural folded cortical shell, a shaped cerebellum, and a
+ * tapered brainstem; the region entries below supply coarse display volumes
+ * for deep structures. Shapes, positions, and sizes are display parameters,
+ * not stereotaxic coordinates, not measurements, and not anatomically
+ * precise. Each region is a coarse lumped label; real nuclei and areas are
+ * subdivided and vary between individuals.
  *
  * Connection types:
  *  - 'anatomical': a direct or well-established anatomical projection or
@@ -48,7 +50,7 @@ export const BRAIN_REGION_GROUP_LABELS: Readonly<Record<BrainRegionGroup, string
 
 export type BrainRegionSide = 'left' | 'right' | 'midline';
 
-/** One ellipsoid of a region's schematic 3D shape, in display units. */
+/** One coarse ellipsoid display volume for a region, in display units. */
 export interface BrainRegionShape {
   readonly side: BrainRegionSide;
   /** Centre [x, y, z]: x > 0 right, y > 0 superior, z > 0 anterior. Display units only. */
@@ -715,4 +717,4 @@ export function filterBrainRegions(query: string, group: BrainRegionGroup | 'all
 }
 
 export const BRAIN_SCHEMATIC_NOTE =
-  'NEUROSCAPE is a simplified educational schematic. Regions are coarse labelled volumes drawn as ellipsoids, not anatomically precise shapes; positions and sizes are display parameters, not stereotaxic coordinates or measurements. This explorer is not a simulation model and must not be used for diagnosis, surgery, or any clinical decision.';
+  'NEUROSCAPE is a simplified educational schematic. The cerebrum is shown as a procedural folded cortical shell with labelled lobes; the cerebellum and brainstem are shaped separately; deep structures use coarse display volumes. Shapes, positions, and sizes are display parameters, not anatomically precise anatomy, stereotaxic coordinates, or measurements. This explorer is not a simulation model and must not be used for diagnosis, surgery, or any clinical decision.';

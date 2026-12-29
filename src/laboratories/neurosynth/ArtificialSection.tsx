@@ -403,7 +403,7 @@ export function ArtificialSection() {
             synapses implement it; it is the standard contrast for biological spike-based
             computation in this laboratory [3].
           </p>
-          <div className="mt-5 overflow-x-auto rounded-sm border border-line bg-paper px-4 py-4 font-mono text-[13px] leading-7 text-ink">
+          <div tabIndex={0} role="region" aria-label="Scrollable equations" className="mt-5 overflow-x-auto rounded-sm border border-line bg-paper px-4 py-4 font-mono text-[13px] leading-7 text-ink">
             <p className="whitespace-nowrap">zⱼ = Σᵢ wⱼᵢ xᵢ + bⱼ &nbsp;·&nbsp; aⱼ = f(zⱼ)</p>
             <p className="whitespace-nowrap">L = (1 / 2N) Σₙ Σⱼ (aⱼ⁽ⁿ⁾ − yⱼ⁽ⁿ⁾)²</p>
             <p className="whitespace-nowrap">output δⱼ = (aⱼ − yⱼ) · f′(zⱼ)</p>

@@ -23,19 +23,84 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+function isBoundedString(value: unknown, maxLength: number): value is string {
+  return typeof value === 'string' && value.length <= maxLength;
+}
+
+function isNonEmptyBoundedString(value: unknown, maxLength: number): value is string {
+  return typeof value === 'string' && value.trim().length > 0 && value.length <= maxLength;
+}
+
+function isStringList(value: unknown, maxItems: number, maxLength: number): value is string[] {
+  return Array.isArray(value) && value.length <= maxItems && value.every((item) => isBoundedString(item, maxLength));
+}
+
+function isIsoTimestamp(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= 40 && !Number.isNaN(Date.parse(value));
+}
+
+function sanitizeProtocol(value: unknown): ExperimentProtocol | null {
+  if (!isObject(value) || value.schemaVersion !== PROTOCOL_SCHEMA_VERSION) return null;
+  if (!isNonEmptyBoundedString(value.id, 200) || !isNonEmptyBoundedString(value.title, 300)) return null;
+  if (!isBoundedString(value.researchQuestion, 5000) || !isBoundedString(value.hypothesis, 5000)) return null;
+  if (!isBoundedString(value.background, 10000) || !isBoundedString(value.controlledNotes, 4000)) return null;
+  if (!isBoundedString(value.dependentVariable, 1000) || !isBoundedString(value.plannedAnalysis, 5000)) return null;
+  if (!isBoundedString(value.expectedLimitationsNotes, 6000)) return null;
+  if (!isNonEmptyBoundedString(value.modelId, 100) || !isNonEmptyBoundedString(value.modelVersion, 40)) return null;
+  if (!isNonEmptyBoundedString(value.laboratoryId, 100)) return null;
+  if (!isIsoTimestamp(value.createdAt) || !isIsoTimestamp(value.updatedAt)) return null;
+
+  const variable = value.independentVariable;
+  if (!isObject(variable) || !isNonEmptyBoundedString(variable.key, 100)) return null;
+  if (!isBoundedString(variable.label, 200) || !isBoundedString(variable.unit, 100)) return null;
+  if (!isFiniteNumber(variable.min) || !isFiniteNumber(variable.max) || !isFiniteNumber(variable.plannedValue)) return null;
+  if (variable.min >= variable.max) return null;
+
+  const seed = value.seedPolicy;
+  if (!isObject(seed) || (seed.mode !== 'deterministic' && seed.mode !== 'fixed' && seed.mode !== 'increment')) return null;
+  if (!Number.isInteger(seed.baseSeed) || (seed.baseSeed as number) < 0) return null;
+  if (!(seed.seedParameterKey === null || isNonEmptyBoundedString(seed.seedParameterKey, 100))) return null;
+  if (!isNonEmptyBoundedString(seed.description, 1000)) return null;
+
+  if (!isObject(value.initialConditions)) return null;
+  for (const [key, item] of Object.entries(value.initialConditions)) {
+    if (key.length === 0 || key.length > 100) return null;
+    if (isFiniteNumber(item) || typeof item === 'boolean' || typeof item === 'string') {
+      if (typeof item === 'string' && item.length > 500) return null;
+    } else if (Array.isArray(item)) {
+      if (item.length > 100 || !item.every((entry) => isFiniteNumber(entry))) return null;
+    } else {
+      return null;
+    }
+  }
+
+  if (!isStringList(value.controlledVariables, 200, 500)) return null;
+  if (!isStringList(value.expectedLimitations, 1000, 6000)) return null;
+  if (!Array.isArray(value.parameterRanges) || value.parameterRanges.length > 100) return null;
+  for (const range of value.parameterRanges) {
+    if (!isObject(range)) return null;
+    if (!isNonEmptyBoundedString(range.key, 100) || !isBoundedString(range.label, 200) || !isBoundedString(range.unit, 100)) return null;
+    if (!isFiniteNumber(range.min) || !isFiniteNumber(range.max)) return null;
+  }
+
+  return value as unknown as ExperimentProtocol;
+}
+
+/** Strictly validate stored protocol records so malformed browser storage cannot crash the Designer or Report Studio. */
 export function sanitizeStoredProtocols(raw: unknown): ExperimentProtocol[] {
   if (!Array.isArray(raw)) return [];
   const seen = new Set<string>();
   const kept: ExperimentProtocol[] = [];
   for (const item of raw) {
     if (kept.length >= MAX_SAVED_PROTOCOLS) break;
-    if (!isObject(item) || item.schemaVersion !== PROTOCOL_SCHEMA_VERSION) continue;
-    if (typeof item.id !== 'string' || item.id.length === 0 || typeof item.title !== 'string') continue;
-    if (typeof item.modelId !== 'string' || typeof item.modelVersion !== 'string') continue;
-    if (!isObject(item.independentVariable) || typeof item.independentVariable.key !== 'string') continue;
-    if (seen.has(item.id)) continue;
-    seen.add(item.id);
-    kept.push(item as unknown as ExperimentProtocol);
+    const protocol = sanitizeProtocol(item);
+    if (!protocol || seen.has(protocol.id)) continue;
+    seen.add(protocol.id);
+    kept.push(protocol);
   }
   return kept;
 }

@@ -1,7 +1,7 @@
 # Pair-Based Spike-Timing-Dependent Plasticity (`memora-stdp`)
 
 **Model ID:** `memora-stdp` · **Version:** `1.0.0` · **Laboratory:** MEMORA
-**Experiment ID:** `memora-stdp-pair-protocol` · **Engine spec:** `0.2.0` · **App version:** `0.3.0`
+**Experiment ID:** `memora-stdp-pair-protocol` · **Engine spec:** `0.2.0` · **App version:** `1.0.0`
 
 This document describes the M2 synaptic-plasticity model in NEUROVERSE. It matches the implementation in `src/engine/synapses/stdp/` and the Synaptic Plasticity Studio in `src/laboratories/memora/StdpStudio.tsx`.
 
@@ -98,7 +98,7 @@ The recorded protocol uses the two explicit spike trains and **all-to-all pairin
 1. Every presynaptic spike is paired with every postsynaptic spike exactly once. For spike counts \(n_{\mathrm{pre}}\) and \(n_{\mathrm{post}}\), the pair count is \(n_{\mathrm{pre}} \times n_{\mathrm{post}}\).
 2. Pairs are applied in order of the later spike time \(\max(t_{\mathrm{pre}}, t_{\mathrm{post}})\); ties are ordered by presynaptic time, then postsynaptic time.
 3. Each pair updates the weight by `applyStdpPair`, with **clipping after every pair**, so a bound can be reached mid-protocol.
-4. The protocol trace (Fig. M-03) records the weight after every pair across 0–100 ms, plus the starting weight.
+4. The protocol trace (Fig. M-03) records the weight after every protocol timestep across 0–100 ms, plus the starting weight; several pairs inside one timestep collapse into one point.
 
 No nearest-neighbour, triplet, or symmetric all-to-all variants are implemented; those conventions give different results. Because the pair list depends only on the spike times, results are **independent of the protocol timestep**; `dt` is fixed at 1 ms only to satisfy the shared simulation-settings contract and is recorded for completeness.
 
@@ -140,7 +140,7 @@ Every Run builds a frozen record with `createReproducibilityRecord`:
 schemaVersion: 1
 engineVersion: "0.2.0"
 recordedAt: ISO-8601 timestamp
-appVersion: "0.3.0"
+appVersion: "1.0.0"
 experimentId: "memora-stdp-pair-protocol"
 laboratoryId: "memora"
 modelId: "memora-stdp"

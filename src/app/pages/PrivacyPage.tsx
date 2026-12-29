@@ -4,11 +4,11 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 const SECTIONS = [
   {
     title: 'The short version',
-    body: 'NEUROVERSE has no accounts, no backend, no analytics, no advertising, and no third-party trackers. The only information stored is your theme choice, your local per-laboratory run history, and your DISCOVERY experiment library, all kept in your own browser.',
+    body: 'NEUROVERSE has no accounts, no backend, no analytics, no advertising, and no third-party trackers. The only information stored is your theme choice, local per-laboratory run history, saved DISCOVERY experiments, sweeps, protocols, and NeuroChallenges progress, all kept in your own browser.',
   },
   {
     title: 'Information stored on your device',
-    body: 'NEUROVERSE saves three values in your browser’s local storage: your theme choice under "neuroverse.preferences" (light, dark, or system); up to 36 recent per-laboratory run-history records (the parameters, settings, seeds, and results you ran, capped at 12 per model and 36 in total) under "neuroverse.history"; and up to 24 saved DISCOVERY experiments (title, research question, description, configuration, actual stored results, and provenance) under "neuroverse.experiments". They never leave your device. You can delete experiments in the DISCOVERY library, remove run history from any workspace, or clear site data in your browser at any time. Exported JSON and downloaded Markdown reports are saved only where your browser saves downloads.',
+    body: 'NEUROVERSE saves six entries in your browser’s local storage: your theme choice under "neuroverse.preferences" (light, dark, or system); up to 36 recent per-laboratory run-history records, capped at 12 per model and 36 in total (parameters, settings, seeds, and results), under "neuroverse.history"; up to 24 saved DISCOVERY experiments (title, research question, description, configuration, actual stored results, and provenance) under "neuroverse.experiments"; up to 24 saved Parameter Lab sweeps under "neuroverse.sweeps"; up to 24 saved Experiment Designer protocols under "neuroverse.protocols"; and NeuroChallenges progress with saved attempt summaries for the eight challenges under "neuroverse.challenges". They never leave your device. You can delete experiments, sweeps, and protocols in their libraries, reset challenges, remove run history from any workspace, or clear site data in your browser at any time. Exported JSON and downloaded Markdown reports are saved only where your browser saves downloads.',
   },
   {
     title: 'Information we do not collect',
@@ -37,7 +37,7 @@ export default function PrivacyPage() {
         index="06"
         eyebrow="Privacy Policy · Draft"
         title="Privacy, stated plainly."
-        lede="This is a draft page. It describes what the current M5 build actually does. It is not legal advice and has not been reviewed by a lawyer."
+        lede="This is a draft page. It describes what NEUROVERSE 1.0 actually does. It is not legal advice and has not been reviewed by a lawyer."
       />
       <div className="mx-auto w-full max-w-[860px] px-5 py-12 sm:px-8 sm:py-16">
         <div className="rounded-sm border border-warning/45 bg-warning-wash px-5 py-4">

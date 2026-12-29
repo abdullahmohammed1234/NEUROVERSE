@@ -205,8 +205,10 @@ describe('experiment history store', () => {
     (withBadSpikes.summary as Record<string, unknown>).spikeCount = 999;
     const withNonFinite = JSON.parse(JSON.stringify(original)) as Record<string, unknown>;
     ((withNonFinite.record as Record<string, unknown>).parameters as Record<string, unknown>).threshold = null;
+    const withFutureVersion = JSON.parse(JSON.stringify(original)) as Record<string, unknown>;
+    (withFutureVersion.record as Record<string, unknown>).modelVersion = '9.9.9';
     const duplicate = JSON.parse(JSON.stringify(original)) as Record<string, unknown>;
-    const sanitized = sanitizeHistoryEntries([withBadModel, withBadSpikes, withNonFinite, 'junk', null]);
+    const sanitized = sanitizeHistoryEntries([withBadModel, withBadSpikes, withNonFinite, withFutureVersion, 'junk', null]);
     expect(sanitized).toEqual([]);
 
     // A missing entry-level summary is reconstructed from the record output.

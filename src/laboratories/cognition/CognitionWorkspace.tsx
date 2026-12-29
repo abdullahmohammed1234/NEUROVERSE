@@ -627,7 +627,7 @@ export function CognitionWorkspace() {
             biases the starting position; and the <span className="font-medium text-ink">non-decision
             time</span> accounts for encoding and response processes outside the decision itself [3, 4].
           </p>
-          <div className="mt-5 overflow-x-auto rounded-sm border border-line bg-paper px-4 py-4 font-mono text-[13px] leading-7 text-ink">
+          <div tabIndex={0} role="region" aria-label="Scrollable equations" className="mt-5 overflow-x-auto rounded-sm border border-line bg-paper px-4 py-4 font-mono text-[13px] leading-7 text-ink">
             <p className="whitespace-nowrap">dx = v dt + σ dWₜ, &nbsp; boundaries ±a, &nbsp; x(0) = (2z − 1)·a</p>
             <p className="whitespace-nowrap">Euler–Maruyama: xₜ₊Δₜ = xₜ + v·Δt + σ·√Δt·εₜ, &nbsp; εₜ ~ N(0, 1)</p>
             <p className="whitespace-nowrap">Reaction time = decision time + non-decision time (ter)</p>

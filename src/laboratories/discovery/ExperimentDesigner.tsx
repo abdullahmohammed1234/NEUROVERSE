@@ -239,7 +239,7 @@ export function ExperimentDesigner({ onUseInStudio }: ExperimentDesignerProps) {
               <input id="protocol-planned" type="number" step="any" value={Number.isFinite(draft.plannedValue) ? draft.plannedValue : ''} onChange={(event) => update({ plannedValue: event.target.value === '' ? Number.NaN : Number(event.target.value) })} className={INPUT} />
             </Field>
             <Field id="protocol-dependent" label="Dependent variable / output metric" error={errorFor('dependent')} hint="Name the actual engine output to measure, for example firing rate, final loss, or peak occupancy.">
-              <input id="protocol-dependent" type="text" value={draft.dependentVariable} onChange={(event) => update({ dependentVariable: event.target.value })} className={INPUT} placeholder="For example: firingRateHz" />
+              <input id="protocol-dependent" type="text" maxLength={1000} value={draft.dependentVariable} onChange={(event) => update({ dependentVariable: event.target.value })} className={INPUT} placeholder="For example: firingRateHz" />
             </Field>
           </div>
           {adapter && adapter.initialCondition ? (

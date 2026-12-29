@@ -87,14 +87,14 @@ function ModelGuideDetail({ guide, onOpenLab }: { readonly guide: ModelGuide; re
 
       <section aria-labelledby="guide-equations-heading" className="rounded-sm border border-line bg-raised px-4 py-5 sm:px-6">
         <h2 id="guide-equations-heading" className="label-mono text-orange-text">02 · Mathematical formulation &amp; variables</h2>
-        <div className="mt-3 space-y-1.5 overflow-x-auto rounded-sm border border-line bg-paper px-4 py-3.5 font-mono text-[12.5px] leading-relaxed text-ink">
+        <div tabIndex={0} role="region" aria-label="Scrollable equations" className="mt-3 space-y-1.5 overflow-x-auto rounded-sm border border-line bg-paper px-4 py-3.5 font-mono text-[12.5px] leading-relaxed text-ink">
           {guide.equations.map((equation) => (
             <p key={equation} className="min-w-0 whitespace-pre-wrap break-words">{equation}</p>
           ))}
         </div>
         <h3 className="label-mono mt-4 text-muted">Variables &amp; units</h3>
-        <div className="mt-2 overflow-x-auto">
-          <table className="w-full min-w-[460px] border-collapse text-left text-sm">
+        <div tabIndex={0} role="region" aria-label="Scrollable variables and units table" className="mt-2 overflow-x-auto">
+            <table className="w-full min-w-[460px] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-line-strong">
                 <th scope="col" className="label-mono py-2 pr-4 text-muted">Symbol</th>

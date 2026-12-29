@@ -522,7 +522,7 @@ function WavesWorkbench() {
             <Badge tone="info">Hann 0.5 s window · 0.125 s hop</Badge>
           )
         }
-        caption={`Short-time Fourier transform of the analysed signal: periodic Hann window of ${runData.spectrogram.windowLength} samples (${formatDecimal(runData.spectrogram.windowDurationS, 3)} s), hop ${runData.spectrogram.hopLength} samples (${formatDecimal(runData.spectrogram.timeStepS, 3)} s), frequency spacing ${formatDecimal(runData.spectrogram.frequencyResolutionHz, 2)} Hz. Only full frames are used: ${runData.spectrogram.frameCount} frames with centres ${formatDecimal(runData.spectrogram.timesS[0] ?? 0, 3)}–${formatDecimal(runData.spectrogram.timesS[runData.spectrogram.timesS.length - 1] ?? 0, 3)} s, so the first and last 0.25 s are not covered. Cell values are coherent-gain-corrected amplitudes in mV, coloured as relative dB from −60 (surface) to 0 (orange).`}
+        caption={`Short-time Fourier transform of the analysed signal: periodic Hann window of ${runData.spectrogram.windowLength} samples (${formatDecimal(runData.spectrogram.windowDurationS, 3)} s), hop ${runData.spectrogram.hopLength} samples (${formatDecimal(runData.spectrogram.timeStepS, 3)} s), frequency spacing ${formatDecimal(runData.spectrogram.frequencyResolutionHz, 2)} Hz. Only full frames are used: ${runData.spectrogram.frameCount} frames with centres ${formatDecimal(runData.spectrogram.timesS[0] ?? 0, 3)}–${formatDecimal(runData.spectrogram.timesS[runData.spectrogram.timesS.length - 1] ?? 0, 3)} s, so no frame centre lies in the first or last 0.25 s (the edge frames still overlap those intervals). Cell values are coherent-gain-corrected amplitudes in mV, coloured as relative dB from −60 (surface) to 0 (orange).`}
       >
         <div className={isStale ? 'opacity-70' : undefined}>
           <SpectrogramCanvas
@@ -689,7 +689,7 @@ function WavesWorkbench() {
 
             <div className="border-t border-line px-4 py-4 sm:px-5">
               <h4 className="label-mono text-muted">Band power · conventional ranges</h4>
-              <div className="mt-2.5 overflow-x-auto rounded-sm border border-line">
+              <div tabIndex={0} role="region" aria-label="Scrollable table" className="mt-2.5 overflow-x-auto rounded-sm border border-line">
                 <table data-testid="waves-band-table" className="w-full min-w-[460px] border-collapse text-left text-xs">
                   <caption className="sr-only">
                     Power and share of total estimated power in five conventional frequency bands
@@ -797,7 +797,7 @@ function WavesWorkbench() {
             peaks are known in advance and can be checked against the computed spectrum.
           </p>
 
-          <div className="mt-5 overflow-x-auto rounded-sm border border-line bg-paper px-4 py-4 font-mono text-[13px] leading-7 text-ink">
+          <div tabIndex={0} role="region" aria-label="Scrollable equations" className="mt-5 overflow-x-auto rounded-sm border border-line bg-paper px-4 py-4 font-mono text-[13px] leading-7 text-ink">
             <p className="whitespace-nowrap">
               {'x(t) = Σ_k A_k · sin(2π f_k t + φ_k) + ε(t),   t_n = n / fs,   N = fs · T,   Δf = fs / N'}
             </p>
@@ -852,8 +852,8 @@ function WavesWorkbench() {
             no delay, but edge samples can show wrap-around, and components within the transition
             bands are attenuated rather than removed cleanly. The spectrogram uses the STFT: a
             periodic Hann window of fs/2 samples (0.5 s), hop fs/8 samples (0.125 s), full frames
-            only, giving Δf = 2 Hz and frame centres (start + L/2)/fs; the first and last 0.25 s are
-            not covered. Each cell is a coherent-gain-corrected frame amplitude (mV), displayed as
+            only, giving Δf = 2 Hz and frame centres (start + L/2)/fs; no frame centre lies in the first or last 0.25 s
+            (the edge frames still overlap those intervals). Each cell is a coherent-gain-corrected frame amplitude (mV), displayed as
             relative dB from −60 to 0.
           </p>
 
@@ -868,7 +868,7 @@ function WavesWorkbench() {
             recording conditions, brain region, task, and analysis method: a band does not correspond
             to one emotion, mental state, or cognitive function.
           </p>
-          <div className="mt-4 overflow-x-auto rounded-sm border border-line">
+          <div tabIndex={0} role="region" aria-label="Scrollable frequency band table" className="mt-4 overflow-x-auto rounded-sm border border-line">
             <table className="w-full min-w-[420px] border-collapse text-left text-sm">
               <caption className="sr-only">Conventional frequency band definitions used in WAVES</caption>
               <thead className="bg-raised">

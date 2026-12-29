@@ -149,6 +149,13 @@ export function compareExperiments(a: ExperimentRecord, b: ExperimentRecord): Co
     return { ...base, comparable: false, reason, badge: 'Not comparable · different model versions' };
   }
   const adapter = getExperimentAdapter(a.modelId)!;
+  if (a.modelVersion !== adapter.modelVersion) {
+    // Defense in depth for direct API callers: signed/imported records are
+    // archived before storage, but a hand-built record with an old version
+    // must never be formatted by the installed model's current adapter.
+    const reason = `Direct comparison is unavailable because the stored model version (v${a.modelVersion}) does not match the version installed in this build (v${adapter.modelVersion}).`;
+    return { ...base, comparable: false, reason, badge: 'Not comparable · archived or unavailable model version' };
+  }
   if (!adapter.validateOutput(a.output, a.parameters, a.settings) || !adapter.validateOutput(b.output, b.parameters, b.settings)) {
     const reason = 'Direct comparison is unavailable because one stored output does not match the current model output schema.';
     return { ...base, comparable: false, reason, badge: 'Not comparable · incompatible output schema' };

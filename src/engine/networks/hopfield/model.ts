@@ -305,6 +305,9 @@ export function initializeHopfieldSimulation(
   settings: SimulationSettings = DEFAULT_HOPFIELD_SETTINGS,
   seed = 0,
 ): HopfieldSimulationState {
+  // `params.seed` is the model's authoritative seed parameter (the history
+  // codec requires summary.seedUsed === parameters.seed). The third argument is
+  // kept for SimulationModel compatibility and must not override it.
   const validation = validateHopfieldConfiguration(params, settings);
   if (!validation.valid) {
     const reasons = validation.issues
@@ -321,7 +324,8 @@ export function initializeHopfieldSimulation(
   const patterns = decodeHopfieldPatterns(paramsSnapshot.patternsEncoded, paramsSnapshot.gridSize) as number[][];
   const weights = buildHebbianWeights(patterns);
   const targetPattern = patterns[paramsSnapshot.targetIndex] as number[];
-  const corruption = corruptPattern(targetPattern, paramsSnapshot.noiseProbability, paramsSnapshot.seed);
+  const effectiveSeed = paramsSnapshot.seed;
+  const corruption = corruptPattern(targetPattern, paramsSnapshot.noiseProbability, effectiveSeed);
   const initialPattern =
     paramsSnapshot.initMode === 'inverted'
       ? corruption.cue.map((bit) => -bit)
@@ -332,7 +336,7 @@ export function initializeHopfieldSimulation(
     data: {
       params: paramsSnapshot,
       settings: settingsSnapshot,
-      seed,
+      seed: effectiveSeed,
       patterns,
       weights,
       targetPattern: [...targetPattern],
@@ -466,7 +470,7 @@ export function getHopfieldResults(state: HopfieldSimulationState): HopfieldSimu
 export function runHopfieldSimulation(
   params: HopfieldParameters,
   settings: SimulationSettings = DEFAULT_HOPFIELD_SETTINGS,
-  options: { readonly seed?: number } = {},
+  _options: { readonly seed?: number } = {},
 ): HopfieldSimulationResult {
   const validation = validateHopfieldConfiguration(params, settings);
   if (!validation.valid) {
@@ -476,7 +480,11 @@ export function runHopfieldSimulation(
       .join(' ');
     throw new Error(`Invalid Hopfield configuration. ${reasons}`);
   }
-  const seed = options.seed ?? 0;
+  // One seed controls both cue corruption and the result's reproducibility
+  // record. `params.seed` is authoritative so a caller cannot report a seed
+  // different from the one actually used; `_options.seed` is retained only for
+  // source compatibility with earlier callers.
+  const seed = params.seed;
   if (!Number.isInteger(seed) || seed < 0) {
     throw new RangeError('Seed must be a non-negative integer.');
   }

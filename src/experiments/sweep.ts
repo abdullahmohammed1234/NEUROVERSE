@@ -225,6 +225,8 @@ export interface SweepRunOptions {
     readonly parameterValue: number;
   }) => void;
   readonly now?: () => Date;
+  /** Monotonic clock in milliseconds, injectable for deterministic timing tests. */
+  readonly clock?: () => number;
   readonly appVersion?: string;
 }
 
@@ -923,9 +925,12 @@ export function fixedParametersForConfig(config: SweepConfig): SimulationParamet
   if (metadata && Object.prototype.hasOwnProperty.call(params, metadata.parameterKey) && isFiniteNumber(params[metadata.parameterKey])) {
     params[metadata.parameterKey] = metadata.defaultValue;
   }
-  if (config.fixedParameterOverrides) {
+  if (isObject(config.fixedParameterOverrides)) {
+    const seedKey = modelHasSeedParameter(adapter) ? adapter.seed.parameterKey : null;
     for (const [key, value] of Object.entries(config.fixedParameterOverrides)) {
-      if (key !== config.parameterKey && isValidParameterValue(value)) {
+      if (key === config.parameterKey || key === seedKey) continue;
+      if (!Object.prototype.hasOwnProperty.call(params, key)) continue;
+      if (isValidParameterValue(value)) {
         params[key] = cloneValue(value);
       }
     }
@@ -1064,6 +1069,95 @@ export function validateSweepConfig(config: SweepConfig): ValidationResult {
     }
   }
 
+  if (config.fixedParameterOverrides !== undefined) {
+    const overrides: unknown = config.fixedParameterOverrides;
+    if (!isObject(overrides)) {
+      issues.push(
+        metadataIssue(
+          'fixedParameterOverrides',
+          'Fixed parameter overrides must be an object keyed by model parameter name.',
+        ),
+      );
+    } else {
+      const seedKey = modelHasSeedParameter(adapter) ? adapter.seed.parameterKey : null;
+      for (const [key, value] of Object.entries(overrides)) {
+        const path = `fixedParameterOverrides.${key}`;
+        if (!Object.prototype.hasOwnProperty.call(adapter.defaults, key)) {
+          issues.push(
+            metadataIssue(path, `Unknown fixed parameter override "${key}" for ${adapter.modelName}.`),
+          );
+          continue;
+        }
+        if (key === metadata.parameterKey) {
+          issues.push(
+            metadataIssue(
+              path,
+              `"${key}" is the swept parameter and cannot also be fixed by an override.`,
+            ),
+          );
+          continue;
+        }
+        if (seedKey !== null && key === seedKey) {
+          issues.push(
+            metadataIssue(
+              path,
+              `"${key}" is the seed parameter and is controlled only by the seed policy.`,
+            ),
+          );
+          continue;
+        }
+        if (!isValidParameterValue(value)) {
+          issues.push(
+            metadataIssue(
+              path,
+              `Fixed parameter override "${key}" must be a finite number, boolean, string, or numeric array.`,
+            ),
+          );
+          continue;
+        }
+        const spec = adapter.parameters.find((candidate) => candidate.key === key);
+        if (!spec) continue;
+        if (spec.options) {
+          if (typeof value !== 'string' || !spec.options.includes(value)) {
+            issues.push(
+              metadataIssue(
+                path,
+                `Fixed parameter override "${key}" must be one of: ${spec.options.join(', ')}.`,
+              ),
+            );
+          }
+        } else if (typeof spec.defaultValue === 'number') {
+          if (typeof value !== 'number') {
+            issues.push(metadataIssue(path, `Fixed parameter override "${key}" must be a number.`));
+          } else {
+            if (typeof spec.min === 'number' && value < spec.min) {
+              issues.push(
+                metadataIssue(path, `Fixed parameter override "${key}" must be at least ${spec.min} ${spec.unit ?? ''}.`.trim()),
+              );
+            }
+            if (typeof spec.max === 'number' && value > spec.max) {
+              issues.push(
+                metadataIssue(path, `Fixed parameter override "${key}" must be at most ${spec.max} ${spec.unit ?? ''}.`.trim()),
+              );
+            }
+          }
+        } else if (typeof spec.defaultValue === 'boolean') {
+          if (typeof value !== 'boolean') {
+            issues.push(metadataIssue(path, `Fixed parameter override "${key}" must be true or false.`));
+          }
+        } else if (typeof spec.defaultValue === 'string') {
+          if (typeof value !== 'string') {
+            issues.push(metadataIssue(path, `Fixed parameter override "${key}" must be a string.`));
+          }
+        } else if (Array.isArray(spec.defaultValue)) {
+          if (!Array.isArray(value)) {
+            issues.push(metadataIssue(path, `Fixed parameter override "${key}" must be a numeric array.`));
+          }
+        }
+      }
+    }
+  }
+
   if (issues.some((issue) => issue.severity === 'error')) return validationResult(issues);
 
   const values = buildParameterValues(metadata, config.min, config.max, config.pointCount);
@@ -1086,8 +1180,10 @@ export function validateSweepConfig(config: SweepConfig): ValidationResult {
   }
 
   // Validate each proposed point against the actual model schema/validator
-  // without executing anything. This catches cross-parameter constraints early.
-  const baseFixed = cloneParameters(adapter.defaults);
+  // without executing anything. Use the fully overridden effective fixed
+  // configuration so fixed-parameter constraints and cross-parameter rules
+  // are checked before any point runs.
+  const baseFixed = fixedParametersForConfig(config);
   for (let index = 0; index < values.length; index += 1) {
     const params = cloneParameters(baseFixed);
     params[metadata.parameterKey] = values[index] as number;
@@ -1226,8 +1322,8 @@ function nowIso(now: () => Date): string {
   return now().toISOString();
 }
 
-function elapsedMs(started: number): number {
-  return Math.round((performanceNow() - started) * 100) / 100;
+function elapsedMs(started: number, clock: () => number): number {
+  return Math.round((clock() - started) * 100) / 100;
 }
 
 function performanceNow(): number {
@@ -1265,6 +1361,7 @@ function executeSweepPoint(input: {
   readonly baseSettings: SimulationSettings;
   readonly seedApplied: number;
   readonly timestamp: string;
+  readonly clock: () => number;
 }): SweepPointResult {
   const modelParams = cloneParameters(input.fixedParameters);
   modelParams[input.metadata.parameterKey] = input.parameterValue;
@@ -1279,8 +1376,10 @@ function executeSweepPoint(input: {
     ? input.adapter.defaultInitialValue(modelParams)
     : null;
   const seedApplied = input.seedApplied;
-  const started = performanceNow();
+  const started = input.clock();
   try {
+    // The temporary experiment record is not persisted; the sweep writes the
+    // real completion time measured around executeExperiment below.
     const { record } = executeExperiment(
       {
         title: `${input.config.title} · point ${input.index + 1}`,
@@ -1295,11 +1394,12 @@ function executeSweepPoint(input: {
         id: `${input.sweepId}-p${input.index + 1}`,
         createdAt: input.timestamp,
         executedAt: input.timestamp,
-        computeTimeMs: elapsedMs(started),
+        computeTimeMs: 0,
         appVersion: APP_VERSION,
         origin: 'local',
       },
     );
+    const computeTimeMs = elapsedMs(started, input.clock);
     const metrics: Record<string, number | null> = {};
     for (const definition of input.metadata.metrics) {
       metrics[definition.id] = extractSweepMetric(definition, record.summary);
@@ -1319,7 +1419,7 @@ function executeSweepPoint(input: {
       summary: cloneValue(record.summary),
       execution: {
         executedAt: record.execution.executedAt ?? input.timestamp,
-        computeTimeMs: record.execution.computeTimeMs ?? elapsedMs(started),
+        computeTimeMs,
         stepCount: record.execution.stepCount ?? 0,
       },
     };
@@ -1384,11 +1484,12 @@ export async function executeSweep(config: SweepConfig, options: SweepRunOptions
   const metadata = getSweepMetadata(config.modelId, config.parameterKey);
   if (!metadata) throw new Error('Approved sweep metadata is missing for this parameter.');
   const now = options.now ?? (() => new Date());
+  const clock = options.clock ?? performanceNow;
   const appVersion = options.appVersion ?? APP_VERSION;
   const existing = useSweepIds();
   const id = createSweepId(existing);
   const startedAt = nowIso(now);
-  const started = performanceNow();
+  const started = clock();
   const parameterValues = buildParameterValues(metadata, config.min, config.max, config.pointCount);
   const fixedParameters = fixedParametersForConfig(config);
   const baseSettings = adapter.defaultSettings(fixedParameters);
@@ -1410,6 +1511,7 @@ export async function executeSweep(config: SweepConfig, options: SweepRunOptions
       baseSettings,
       seedApplied,
       timestamp: nowIso(now),
+      clock,
     });
     points.push(point);
     options.onProgress?.({
@@ -1447,7 +1549,7 @@ export async function executeSweep(config: SweepConfig, options: SweepRunOptions
     execution: {
       startedAt,
       completedAt,
-      computeTimeMs: elapsedMs(started),
+      computeTimeMs: elapsedMs(started, clock),
       appVersion,
       engineVersion: ENGINE_SPEC_VERSION,
     },
@@ -1600,6 +1702,12 @@ function validateSweepRecordInternal(
   } else if (value.seedParameterKey !== null) {
     errors.push('Deterministic sweeps must have seedParameterKey = null.');
   }
+  const pointSeedPolicy: SweepSeedPolicy | null =
+    (seedPolicyRaw.mode === 'fixed' || seedPolicyRaw.mode === 'increment') &&
+    Number.isInteger(seedPolicyRaw.baseSeed) &&
+    (seedPolicyRaw.baseSeed as number) >= 0
+      ? { mode: seedPolicyRaw.mode as SweepSeedMode, baseSeed: seedPolicyRaw.baseSeed as number }
+      : null;
 
   if (!Array.isArray(value.parameterValues) || value.parameterValues.some((item) => !isFiniteNumber(item))) {
     errors.push('parameterValues must be a list of finite numbers.');
@@ -1670,10 +1778,32 @@ function validateSweepRecordInternal(
       }
       if (!(raw.initialCondition === null || isFiniteNumber(raw.initialCondition))) errors.push(`${label} initialCondition is invalid.`);
       if (!isObject(raw.metrics)) errors.push(`${label} metrics are missing.`);
+      if (modelHasSeedParameter(adapter)) {
+        if (pointSeedPolicy && isFiniteNumber(raw.seedApplied) && raw.seedApplied !== seedForPoint(pointSeedPolicy, index, adapter)) {
+          errors.push(`${label} seedApplied does not follow the declared seed policy.`);
+        }
+      } else if (raw.seedApplied !== 0) {
+        errors.push(`${label} seedApplied must be 0 for a deterministic sweep.`);
+      }
       if (raw.status === 'completed') {
+        if (raw.randomness === 'seeded') {
+          if (raw.seedUsed !== raw.seedApplied) errors.push(`${label} seedUsed must equal seedApplied when randomness is seeded.`);
+        } else if (raw.randomness === 'deterministic') {
+          if (raw.seedUsed !== null) errors.push(`${label} deterministic point must have seedUsed = null.`);
+        } else {
+          errors.push(`${label} completed point must declare deterministic or seeded randomness.`);
+        }
         if (!isObject(raw.summary)) errors.push(`${label} completed point needs an actual summary.`);
+        else {
+          const summaryRandomness = (raw.summary as Record<string, unknown>).randomness;
+          if ((summaryRandomness === 'seeded') !== (raw.randomness === 'seeded')) {
+            errors.push(`${label} randomness disagrees with the stored summary.`);
+          }
+        }
         if (!isObject(raw.execution) || !isIsoTimestamp(raw.execution.executedAt) || !isFiniteNumber(raw.execution.computeTimeMs) || !isFiniteNumber(raw.execution.stepCount)) errors.push(`${label} execution metadata is missing.`);
       } else {
+        if (raw.randomness !== null) errors.push(`${label} failed point must have randomness = null.`);
+        if (raw.seedUsed !== null) errors.push(`${label} failed point must have seedUsed = null.`);
         if (raw.summary !== null) errors.push(`${label} failed point must have summary = null.`);
         if (raw.execution !== null) errors.push(`${label} failed point must have execution = null.`);
       }
@@ -1700,6 +1830,29 @@ function validateSweepRecordInternal(
         if (extraKey) errors.push(`${label} contains an unexpected parameter "${extraKey}".`);
         if (modelHasSeedParameter(adapter) && isFiniteNumber(raw.seedApplied) && p[adapter.seed.parameterKey as string] !== raw.seedApplied) {
           errors.push(`${label} seed parameter does not match seedApplied.`);
+        }
+      }
+      if (
+        isObject(raw.parameters) &&
+        isObject(raw.settings) &&
+        isFiniteNumber(raw.settings.dt) &&
+        isFiniteNumber(raw.settings.duration) &&
+        ['ms', 's', 'steps'].includes(String(raw.settings.unit)) &&
+        (raw.initialCondition === null || isFiniteNumber(raw.initialCondition))
+      ) {
+        const pointParams = raw.parameters as Record<string, SimulationParameterValue>;
+        const pointSettings = raw.settings as unknown as SimulationSettings;
+        const pointInitial = raw.initialCondition as number | null;
+        const expectedInitial = adapter.initialCondition ? adapter.defaultInitialValue(pointParams) : null;
+        if (expectedInitial !== pointInitial) {
+          errors.push(`${label} initialCondition does not match the model configuration.`);
+        }
+        const pointCheck = adapter.validate(pointParams, pointSettings, pointInitial);
+        for (const issue of pointCheck.issues) {
+          if (issue.severity === 'error') {
+            errors.push(`${label} configuration is invalid: ${issue.message}`);
+            break;
+          }
         }
       }
       if (raw.status === 'completed' && isObject(raw.summary) && isObject(raw.metrics)) {

@@ -29,7 +29,7 @@ export function LaboratorySwitcher({ currentId }: LaboratorySwitcherProps) {
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={current ? `Switch laboratory. Current: ${current.name}` : 'Switch laboratory'}
+        aria-label={current ? `${current.name} — switch laboratory` : 'Laboratories — switch laboratory'}
         className="inline-flex h-10 min-w-0 max-w-full items-center gap-1.5 rounded-sm px-2 text-ink transition-colors hover:bg-deep"
       >
         <span className="label-mono truncate">{current ? current.name : 'Laboratories'}</span>

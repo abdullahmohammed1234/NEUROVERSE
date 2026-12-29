@@ -150,6 +150,10 @@ describe('reproducible experiment reports', () => {
     const report = buildExperimentReport(archived as ExperimentRecord, stamp(7));
     expect(report.modelAvailable).toBe(false);
     expect(report.interpretation.join(' ')).toMatch(/cannot recompute|not available/i);
+    expect(report.metrics).toEqual([]);
+    expect(report.charts).toEqual([]);
+    expect(report.markdown).toContain('preserved from the stored record');
+    expect(report.markdown).not.toContain('### Summary metrics');
     expect(report.markdown).toMatch(/This record is archived because its model version is unavailable/i);
     expect(report.markdown).toContain(archived.archivedReason);
     expect(report.markdown).not.toMatch(/undefined|NaN/);

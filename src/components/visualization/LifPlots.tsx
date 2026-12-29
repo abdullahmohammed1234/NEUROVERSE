@@ -113,7 +113,7 @@ export function MembranePotentialPlot({
 
   return (
     <div className={cn('min-w-0', className)}>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Scrollable chart">
         <svg
           viewBox={`0 0 ${MEMBRANE_WIDTH} ${MEMBRANE_HEIGHT}`}
           role="img"
@@ -355,7 +355,7 @@ export function InputCurrentPlot({ params, result, durationMs, revealMs, classNa
 
   return (
     <div className={cn('min-w-0', className)}>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Scrollable chart">
         <svg viewBox={`0 0 ${SMALL_WIDTH} ${SMALL_HEIGHT}`} role="img" aria-label={readable} className="h-auto w-full min-w-[320px]">
           <defs>
             <clipPath id={clipId}>
@@ -456,7 +456,7 @@ export function SpikeActivityPlot({ result, durationMs, revealMs, className }: S
 
   return (
     <div className={cn('min-w-0', className)}>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Scrollable chart">
         <svg viewBox={`0 0 ${SMALL_WIDTH} ${SMALL_HEIGHT}`} role="img" aria-label={readable} className="h-auto w-full min-w-[320px]">
           <defs>
             <clipPath id={clipId}>

@@ -251,7 +251,7 @@ export const LAB_GUIDES: readonly LabGuide[] = [
         id: 'filtering',
         question: 'Does filtering change the signal being analysed?',
         answer:
-          'Yes. When a band-pass or band-stop filter is enabled, WAVES applies a zero-phase circular frequency-domain mask with 2 Hz raised-cosine edges (1 Hz half-width) to the signal before analysis. The lab keeps the raw generated signal, but the reported spectrum, peaks, and band powers describe the filtered signal. The first and last 0.25 s are outside the spectrogram frames.',
+          'Yes. When a band-pass or band-stop filter is enabled, WAVES applies a zero-phase circular frequency-domain mask with 2 Hz raised-cosine edges (1 Hz half-width) to the signal before analysis. The lab keeps the raw generated signal, but the reported spectrum, peaks, and band powers describe the filtered signal. No spectrogram frame centre lies in the first or last 0.25 s, although the edge frames still overlap those intervals.',
       },
       {
         id: 'eeg',

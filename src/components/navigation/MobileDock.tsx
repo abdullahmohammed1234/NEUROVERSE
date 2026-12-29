@@ -99,11 +99,11 @@ export function MobileDock({ current }: MobileDockProps) {
           <span className="text-[0.6875rem] font-medium leading-none">Laboratories</span>
         </button>
         <Link
-          to={previewLab?.route ?? '/labs/neurogenesis'}
-          aria-current={current && current.availability !== 'in-development' ? 'page' : undefined}
+          to={current?.route ?? previewLab?.route ?? '/labs/neurogenesis'}
+          aria-current={current ? 'page' : undefined}
           className={cn(
             'flex flex-col items-center justify-center gap-1 transition-colors',
-            current && current.availability !== 'in-development' ? 'text-ink' : 'text-ink-soft',
+            current ? 'text-ink' : 'text-ink-soft',
           )}
         >
           <Icon name="layers" className="h-5 w-5" />

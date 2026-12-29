@@ -325,7 +325,7 @@ export const wavesModel: SimulationModel<
     'The five frequency bands are conventional approximations; a band does not identify an emotion, mental state, or cognitive function.',
     'The finite-window FFT has bin spacing fs/N and spectral leakage. Peak frequencies are bin centres; Hann lobes span about four bins, so close components blur together.',
     'The optional filter is a zero-phase circular frequency-domain filter with 2 Hz raised-cosine edges (half-width 1 Hz). It cannot separate overlapping bands or frequencies perfectly.',
-    'The spectrogram uses a fixed 0.5 s Hann window and 0.125 s hop, trading time against frequency resolution and leaving the first and last 0.25 s uncovered.',
+    'The spectrogram uses a fixed 0.5 s Hann window and 0.125 s hop, trading time against frequency resolution; frame centres span 0.25 s to T − 0.25 s, so no frame centre lies in the first or last 0.25 s even though the edge frames still overlap those intervals.',
   ],
   validate(params: WavesParameters) {
     return validateWavesParameters(params);

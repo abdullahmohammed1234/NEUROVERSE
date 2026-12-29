@@ -72,6 +72,15 @@ describe('mobile navigation', () => {
     );
   });
 
+  it('points the Workspace dock link at the current laboratory and marks it as the current page', async () => {
+    renderApp(['/labs/memora']);
+    await screen.findByRole('heading', { level: 1, name: 'Spike-Timing-Dependent Plasticity' }, { timeout: 5000 });
+    const dock = screen.getByRole('navigation', { name: 'Workspace mobile' });
+    const workspace = within(dock).getByRole('link', { name: 'Workspace' });
+    expect(workspace).toHaveAttribute('href', '/labs/memora');
+    expect(workspace).toHaveAttribute('aria-current', 'page');
+  });
+
   it('cycles the theme from the workspace dock', async () => {
     const user = userEvent.setup();
     renderApp(['/labs/neurogenesis']);

@@ -1,7 +1,7 @@
 # Rate Coding versus Spike-Timing Coding (`neurosynth-rate-vs-timing`)
 
 **Model ID:** `neurosynth-rate-vs-timing` · **Version:** `1.0.0` · **Laboratory:** NEUROSYNTH
-**Experiment ID:** `neurosynth-n03-rate-vs-timing` · **Engine spec:** `0.2.0` · **App version:** `0.4.0`
+**Experiment ID:** `neurosynth-n03-rate-vs-timing` · **Engine spec:** `0.2.0` · **App version:** `1.0.0`
 
 This document describes NEUROSYNTH Model C, a deterministic comparison of two constructed spike trains, in NEUROVERSE. It matches `src/engine/networks/rate-coding/` (`parameters.ts`, `model.ts`) and the **Rate vs timing** section of the NEUROSYNTH workspace in `src/laboratories/neurosynth/RateTimingSection.tsx`.
 

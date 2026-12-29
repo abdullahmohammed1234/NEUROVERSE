@@ -169,9 +169,9 @@ export interface EventRelatedResult {
   readonly responseAmplitudeMv: number;
   readonly trialCount: number;
   readonly timesS: readonly number[];
-  /** Analysed channel 1 with no event response, one seeded trial (first trial). */
+  /** First trial: generated Channel 1 background plus the synthetic event response (unfiltered), mV. */
   readonly singleTrialMv: readonly number[];
-  /** Average across all seeded trials after adding the synthetic response. */
+  /** Average across all trials after adding the synthetic response. */
   readonly averageMv: readonly number[];
   readonly baselineWindowS: readonly [number, number];
   readonly responseWindowS: readonly [number, number];
@@ -478,8 +478,13 @@ export function validateSignalLabConfig(config: SignalLabConfig): ValidationResu
     const responseDurationFinite = finite(event.responseDurationS);
     if (!eventFinite) {
       issues.push(validationIssue('event.eventTimeS', 'Event time must be a finite number.'));
-    } else if (durationValid && event.eventTimeS < 0) {
-      issues.push(validationIssue('event.eventTimeS', 'Event time must be zero or greater.'));
+    } else if (durationValid && event.eventTimeS <= 0) {
+      issues.push(
+        validationIssue(
+          'event.eventTimeS',
+          'Event time must be greater than zero so the baseline window contains a pre-event sample.',
+        ),
+      );
     } else if (durationValid && event.eventTimeS > durationS) {
       issues.push(validationIssue('event.eventTimeS', 'Event time must not exceed the record duration.'));
     }
@@ -494,7 +499,7 @@ export function validateSignalLabConfig(config: SignalLabConfig): ValidationResu
       issues.push(validationIssue('event.responseDurationS', 'Response duration must be greater than zero.'));
     }
     if (eventFinite && latencyFinite && responseDurationFinite && durationValid) {
-      if (event.eventTimeS < 0 || event.responseLatencyS < 0 || event.responseDurationS <= 0) {
+      if (event.eventTimeS <= 0 || event.responseLatencyS < 0 || event.responseDurationS <= 0) {
         // Individual errors above already explain the problem.
       } else if (event.eventTimeS + event.responseLatencyS + event.responseDurationS > durationS) {
         issues.push(
@@ -705,9 +710,10 @@ function syntheticResponseAt(timeS: number, event: EventRelatedConfig): number {
 
 /**
  * Educational event-related synthetic demonstration: a deterministic background
- * plus a smooth synthetic response burst at the event, repeated with seeded
- * noise and averaged. This is not a real ERP, not a participant recording, and
- * not evidence of a biological response.
+ * plus a smooth synthetic response burst at the event, repeated with optional
+ * seeded noise (no random numbers when Channel 1 σ = 0) and averaged. This is
+ * not a real ERP, not a participant recording, and not evidence of a biological
+ * response.
  */
 export function runEventRelatedDemo(
   config: SignalLabConfig,

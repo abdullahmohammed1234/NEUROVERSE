@@ -406,8 +406,10 @@ export function NeuroscapeWorkspace() {
                 />
               )}
               <figcaption className="border-t border-line px-4 py-3 text-[0.8125rem] leading-relaxed text-ink-soft sm:px-5">
-                Each region is drawn as one or two ellipsoids positioned to suggest its location; cortical
-                lobes are semi-transparent so deeper structures remain visible. The geometry is a
+                The brain is a simplified 3D schematic: a unified folded cortical shell with two
+                hemispheres, labelled lobes, a cerebellum, and a brainstem, plus coarse deep-structure
+                volumes. The shell is solid until a deep structure or its connections are selected, then
+                fades so the internal shapes and highlighted tubes can be inspected. The geometry is a
                 deliberately simplified educational representation, not an anatomical scan, not to scale,
                 and not a registered brain atlas. Highlighted tubes show the connections of the selected
                 region or guided path: jade = anatomical connection, orange = simplified educational
@@ -1046,8 +1048,8 @@ export function NeuroscapeWorkspace() {
               <h3 className="mt-7 font-display text-2xl leading-tight text-ink">Representation and data provenance</h3>
               <ul className="mt-3 space-y-2.5">
                 {[
-                  'Each region is represented by one or two axis-aligned ellipsoids (with optional rotation) whose centres and radii are display parameters chosen to make the schematic readable. Left and right hemispheres are drawn separately for bilateral regions; midline structures are drawn once. Positions are not stereotaxic coordinates and shapes are not anatomically precise.',
-                  'Cortical lobes are rendered semi-transparent so that deeper structures remain visible. This is a viewing aid, not an anatomical cutaway through a real brain.',
+                  'The outer brain is a procedural folded cortical shell with two hemispheres, four lobe labels, a shaped cerebellum, and a tapered brainstem. Four regions are mapped to cortical lobes on the shell; the other six use coarse display volumes from the anatomy registry (nine regions are bilateral and the brainstem is midline). Centres, radii, and lobe boundaries are display parameters chosen to make the schematic readable, not stereotaxic coordinates or measurements.',
+                  'The cortical shell is solid by default. It becomes translucent when a deep region, a deep connection, or a guided path involving a deep structure is selected so that internal shapes and connection tubes can be inspected. This is a viewing aid, not an anatomical cutaway through a real brain.',
                   'Region descriptions, connection descriptions, and guided paths were written from standard neuroscience textbooks and the primary literature listed in the reference registry. Reference metadata and DOIs were checked against publisher and DOI records. Descriptions emphasise broad associations, distributed networks, and the limits of simple localisation.',
                   'NEUROSCAPE uses the same Three.js and React Three Fiber infrastructure as the neuron preview in NEUROGENESIS. The 3D viewer is loaded lazily, renders only on demand, disposes its geometry on unmount or when highlighted edges change, and has no continuous animation. A non-3D region navigator provides full access to every region, connection, and guided path.',
                 ].map((note) => (
@@ -1074,7 +1076,7 @@ export function NeuroscapeWorkspace() {
                 {[
                   'Ten regions is a small fraction of the brain. Brainstem nuclei, individual thalamic nuclei, striatal subregions, cortical areas, and white-matter tracts are collapsed or omitted.',
                   'Functional associations are broad summaries. They do not imply that a region is solely responsible for a function, and they do not replace the primary literature.',
-                  'The 3D shapes are schematic ellipsoids with no claim of anatomical precision. Use a validated atlas for stereotaxic or morphological questions.',
+                  'The 3D shell, lobe boundaries, and deep volumes are simplified schematic forms with no claim of anatomical precision. Use a validated atlas for stereotaxic or morphological questions.',
                   'No 3D viewer state, viewing history, or selection is stored. Exploration is not recorded as an experiment because it produces no scientific run.',
                 ].map((note) => (
                   <li key={note} className="border-l-2 border-line-strong pl-3 text-sm leading-relaxed text-ink-soft">

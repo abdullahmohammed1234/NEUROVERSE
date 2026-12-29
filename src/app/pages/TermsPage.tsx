@@ -37,7 +37,7 @@ export default function TermsPage() {
         index="07"
         eyebrow="Terms of Use · Draft"
         title="Terms for a tool under construction."
-        lede="This is a draft page written for milestone M0 and revised in M3. It describes the project’s intent in plain language. It is not legal advice and has not been reviewed by a lawyer."
+        lede="This is a draft page for NEUROVERSE 1.0. It describes the project’s intent in plain language. It is not legal advice and has not been reviewed by a lawyer."
       />
       <div className="mx-auto w-full max-w-[860px] px-5 py-12 sm:px-8 sm:py-16">
         <div className="rounded-sm border border-warning/45 bg-warning-wash px-5 py-4">

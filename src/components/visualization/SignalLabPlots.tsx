@@ -200,7 +200,7 @@ export function SignalLabWaveformPlot({
 
   return (
     <div className={cn('min-w-0', className)}>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Scrollable chart">
         <svg
           viewBox={`0 0 ${WAVE_WIDTH} ${WAVE_HEIGHT}`}
           role="img"
@@ -383,7 +383,7 @@ export function SignalLabSpectrumPlot({
 
   return (
     <div className={cn('min-w-0', className)}>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Scrollable chart">
         <svg
           viewBox={`0 0 ${SPEC_WIDTH} ${SPEC_HEIGHT}`}
           role="img"
@@ -593,7 +593,7 @@ export function SignalLabFilterPlot({ result, targetId, className }: SignalLabFi
 
   return (
     <div className={cn('min-w-0', className)}>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Scrollable chart">
         <svg
           viewBox={`0 0 ${WAVE_WIDTH} ${WAVE_HEIGHT}`}
           role="img"
@@ -762,7 +762,7 @@ export function SignalLabEventPlot({ result, className }: SignalLabEventPlotProp
 
   return (
     <div className={cn('min-w-0', className)}>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Scrollable chart">
         <svg
           viewBox={`0 0 ${EVENT_WIDTH} ${EVENT_HEIGHT}`}
           role="img"

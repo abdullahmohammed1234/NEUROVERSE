@@ -39,10 +39,10 @@ export const ROADMAP: readonly Milestone[] = [
   },
   {
     id: 'M4',
-    title: 'NEUPATH · NEUROPATH, NEUROSCAPE & NEUROCHEM',
+    title: 'NEUROPATH, NEUROSCAPE & NEUROCHEM',
     status: 'complete',
     summary:
-      'NEUROPATH adds a deterministic reduced basal ganglia firing-rate circuit with pathway controls, presets, effective-weight connectivity, and educational pathway notes (not a clinical model). NEUROSCAPE adds an interactive 3D brain anatomy and connectivity explorer with ten regions, three explicit connection types, five guided paths, and full non-3D navigation; it is not a simulation model and keeps no run history. NEUROCHEM adds a release–clearance–receptor occupancy model with exact per-step integration, six referenced neurotransmitter profiles, and an ionotropic-versus-metabotropic schematic. NEUPATH laboratories include reproducibility records, local history, reopening, and comparison.',
+      'NEUROPATH adds a deterministic reduced basal ganglia firing-rate circuit with pathway controls, presets, effective-weight connectivity, and educational pathway notes (not a clinical model). NEUROSCAPE adds an interactive 3D brain anatomy and connectivity explorer with ten regions, three explicit connection types, five guided paths, and full non-3D navigation; it is not a simulation model and keeps no run history. NEUROCHEM adds a release–clearance–receptor occupancy model with exact per-step integration, six referenced neurotransmitter profiles, and an ionotropic-versus-metabotropic schematic. NEUROPATH, NEUROSCAPE, and NEUROCHEM include reproducibility records, local history, reopening, and comparison.',
   },
   {
     id: 'M5',

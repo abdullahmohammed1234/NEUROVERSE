@@ -729,7 +729,7 @@ const WAVES_ADAPTER: ExperimentModelAdapter = {
     );
     if (relative.length === 5) {
       lines.push(
-        `Relative band power is largest in the ${labels[largest]} band (${fractionPercent(relative[largest] ?? null)} of assigned band power). The five bands are conventional half-open ranges; a band label does not identify a mental state or function.`,
+        `Relative band power is largest in the ${labels[largest]} band (${fractionPercent(relative[largest] ?? null)} of total single-sided power). The five bands are conventional half-open ranges; a band label does not identify a mental state or function.`,
       );
     }
     lines.push(
@@ -1380,7 +1380,7 @@ const BASAL_GANGLIA_ADAPTER: ExperimentModelAdapter = {
     const p = params as unknown as BasalGangliaParameters;
     const lines: string[] = [];
     lines.push(
-      `At the end of the run, the reduced circuit settled to GPi/SNr output ${formatDecimal(finals[5] ?? NaN, 3)} a.u. and thalamus activity ${formatDecimal(finals[6] ?? NaN, 3)} a.u. (normalised model activity, not firing rates or clinical measurements).`,
+      `At the end of the run, GPi/SNr output was ${formatDecimal(finals[5] ?? NaN, 3)} a.u. and thalamus activity was ${formatDecimal(finals[6] ?? NaN, 3)} a.u. (normalised model activity, not firing rates or clinical measurements; a short run may not have reached steady state).`,
     );
     lines.push(
       `Effective dopamine modulation was ${formatDecimal(p.dopamineModulation, 2)}: cortical drive to the direct pathway is scaled by ${formatDecimal(p.dopamineModulation, 2)}, and drive to the indirect pathway by ${formatDecimal(1.5 - 0.5 * p.dopamineModulation, 3)}. This is an educational manipulation of this reduced circuit, not a model of Parkinson's disease.`,

@@ -745,7 +745,7 @@ export function StdpStudio() {
             biological mechanisms, not as a universal description of synaptic plasticity.
           </p>
 
-          <div className="mt-5 overflow-x-auto rounded-sm border border-line bg-paper px-4 py-4 font-mono text-[13px] leading-7 text-ink">
+          <div tabIndex={0} role="region" aria-label="Scrollable equations" className="mt-5 overflow-x-auto rounded-sm border border-line bg-paper px-4 py-4 font-mono text-[13px] leading-7 text-ink">
             <p className="whitespace-nowrap">
               <span className="text-jade-text">Δt</span> = t_post − t_pre
             </p>

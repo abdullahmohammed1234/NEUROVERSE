@@ -40,7 +40,7 @@ export function SiteHeader() {
               to={link.to}
               className={({ isActive }) =>
                 cn(
-                  'inline-flex h-10 items-center rounded-sm px-3 text-sm transition-colors',
+                  'inline-flex h-10 items-center rounded-sm px-2.5 text-sm transition-colors lg:px-3',
                   isActive
                     ? 'font-medium text-ink underline decoration-orange decoration-2 underline-offset-[6px]'
                     : 'text-ink-soft hover:text-ink',
@@ -119,7 +119,7 @@ export function SiteHeader() {
         </div>
 
         <p className="mt-6 text-xs leading-relaxed text-muted">
-          M5. All ten laboratories are open: eight scientific or anatomical laboratories plus
+          NEUROVERSE 1.0. All ten laboratories are open: eight scientific or anatomical laboratories plus
           DISCOVERY (experiment studio) and NEUROGUIDE (scientific companion).
         </p>
       </Drawer>

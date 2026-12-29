@@ -448,7 +448,7 @@ export function SpikingSection() {
             [1, 2]. Networks of spiking neurons can compute in ways that rate-based units cannot
             easily mimic [3], and spike timing is central to neural coding [4].
           </p>
-          <div className="mt-5 overflow-x-auto rounded-sm border border-line bg-paper px-4 py-4 font-mono text-[13px] leading-7 text-ink">
+          <div tabIndex={0} role="region" aria-label="Scrollable equations" className="mt-5 overflow-x-auto rounded-sm border border-line bg-paper px-4 py-4 font-mono text-[13px] leading-7 text-ink">
             <p className="whitespace-nowrap">τ_s dI_s/dt = −I_s &nbsp;·&nbsp; I_s(t⁺) = I_s(t⁻) + w</p>
             <p className="whitespace-nowrap">I_syn(t) = Σ_inputs I_s(t) &nbsp;→&nbsp; injected into the LIF neuron</p>
             <p className="whitespace-nowrap">τ_m dV/dt = −(V − V_rest) + R · I_syn</p>

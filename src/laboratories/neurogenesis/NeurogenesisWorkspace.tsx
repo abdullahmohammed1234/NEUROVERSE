@@ -633,7 +633,7 @@ export function NeurogenesisWorkspace() {
             chosen boundaries, so the cell can charge, spike, and decay within one run.
           </p>
 
-          <div className="mt-5 overflow-x-auto rounded-sm border border-line bg-paper px-4 py-4 font-mono text-[13px] leading-7 text-ink">
+          <div tabIndex={0} role="region" aria-label="Scrollable equations" className="mt-5 overflow-x-auto rounded-sm border border-line bg-paper px-4 py-4 font-mono text-[13px] leading-7 text-ink">
             <p className="whitespace-nowrap">
               <span className="text-jade-text">τ_m</span> · dV/dt = −(V −{' '}
               <span className="text-jade-text">V_rest</span>) + <span className="text-jade-text">R_m</span> · I(t)

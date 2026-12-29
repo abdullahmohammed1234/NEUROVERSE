@@ -199,7 +199,7 @@ const WAVES_GUIDE: ModelGuide = defineModelGuide(wavesModel, 'waves', 'WAVES', {
     'Supported sample rates (256, 512, 1024, 2048 Hz) and durations (1, 2, 4, 8 s) always give a power-of-two sample count; no zero-padding is applied.',
     'PSD and amplitude spectra are single-sided estimates with window-dependent leakage and bin spacing fs/N; peak frequencies are bin centres.',
     'The five bands are conventional approximations; a band does not identify an emotion, mental state, or cognitive function.',
-    'The filter is a zero-phase circular frequency-domain mask with 2 Hz raised-cosine edges and cannot separate overlapping frequencies perfectly; the spectrogram leaves the first and last 0.25 s uncovered.',
+    'The filter is a zero-phase circular frequency-domain mask with 2 Hz raised-cosine edges and cannot separate overlapping frequencies perfectly; the spectrogram has no frame centre in the first or last 0.25 s (frames still overlap those edges).',
   ],
   numericalMethod:
     'Direct signal generation on a uniform grid; periodic Hann, Hamming, or rectangular window; iterative radix-2 Cooley–Tukey FFT/IFFT; calibrated single-sided amplitude spectrum and PSD; local peak detection; half-open band integration; STFT with fixed Hann window and hop; optional frequency-domain filter before analysis. Noise uses mulberry32(seed) + Box–Muller only when noise level > 0.',
@@ -212,7 +212,7 @@ const WAVES_GUIDE: ModelGuide = defineModelGuide(wavesModel, 'waves', 'WAVES', {
   outputInterpretation: [
     'The dominant peak reports the largest amplitude-spectrum bin in the analysed signal; components closer than the window main lobe blur together and peak frequencies are only resolved to fs/N.',
     'A larger RMS reflects greater overall signal amplitude; peak-to-peak spans the minimum and maximum samples.',
-    'Relative band power is the share of assigned band power in each conventional band; it depends on the chosen window, signal duration, and filter.',
+    'Relative band power is the share of total single-sided power in each conventional band; it depends on the chosen window, signal duration, and filter.',
     'Filtering before analysis changes the analysed signal and therefore the spectrum; the raw generated signal is retained separately.',
     'All values describe the synthetic mixture, not brain activity; synthetic signals must not be presented as clinical EEG.',
   ],

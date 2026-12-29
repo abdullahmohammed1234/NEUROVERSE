@@ -158,6 +158,9 @@ export function compareSweeps(a: SweepRecord, b: SweepRecord): SweepComparisonRe
   if (a.execution.appVersion !== b.execution.appVersion) {
     warnings.push(`Sweeps were executed under different application versions (${a.execution.appVersion} vs ${b.execution.appVersion}).`);
   }
+  if (a.execution.engineVersion !== b.execution.engineVersion) {
+    warnings.push(`Sweeps were executed under different engine specifications (${a.execution.engineVersion} vs ${b.execution.engineVersion}). Stored outputs may not be directly equivalent.`);
+  }
 
   const configRows: ComparisonRow[] = [
     row('Model', `${a.modelId} v${a.modelVersion}`, `${b.modelId} v${b.modelVersion}`),
@@ -174,8 +177,8 @@ export function compareSweeps(a: SweepRecord, b: SweepRecord): SweepComparisonRe
   }
   const provenanceRows: ComparisonRow[] = [
     row('Origin A / B', a.origin, b.origin),
-    row('Created A', a.createdAt, `${a.title} · ${a.id}`),
-    row('Created B', b.createdAt, `${b.title} · ${b.id}`),
+    row('Title / ID', `${a.title} · ${a.id}`, `${b.title} · ${b.id}`),
+    row('Created', a.createdAt, b.createdAt),
     row('Execution app version', a.execution.appVersion, b.execution.appVersion),
     row('Execution engine spec', a.execution.engineVersion, b.execution.engineVersion),
     row('Executed at', a.execution.completedAt, b.execution.completedAt),

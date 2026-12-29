@@ -149,7 +149,9 @@ export function validateProtocolDraft(draft: ProtocolDraft): ProtocolValidation 
   else if (draft.hypothesis.length > 5000) errors.push('Hypothesis must be at most 5,000 characters.');
   if (draft.background.length > 10000) errors.push('Scientific background must be at most 10,000 characters.');
   if (!draft.dependentVariable.trim()) errors.push('Name the dependent variable or output metric to analyse.');
+  else if (draft.dependentVariable.length > 1000) errors.push('Dependent variable must be at most 1,000 characters.');
   if (!draft.plannedAnalysis.trim()) errors.push('Planned analysis is required. State how outputs will be summarised and compared.');
+  else if (draft.plannedAnalysis.length > 5000) errors.push('Planned analysis must be at most 5,000 characters.');
   if (draft.controlledNotes.length > 4000) errors.push('Controlled-variable notes must be at most 4,000 characters.');
   if (draft.expectedLimitations.length > 6000) errors.push('Expected limitations must be at most 6,000 characters.');
   if (!adapter) return { valid: false, errors, result: validationResult(resultIssues) };

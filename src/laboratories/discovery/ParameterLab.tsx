@@ -140,7 +140,7 @@ function SweepMetricChart({ definition, points, precision }: SweepMetricChartPro
 
   return (
     <div className="min-w-0">
-      <div className="overflow-x-auto">
+      <div tabIndex={0} role="group" aria-label={`Scrollable chart: ${definition.label} sensitivity`} className="overflow-x-auto">
         <svg
           viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
           role="img"
@@ -303,7 +303,7 @@ function SensitivityTable({ sensitivity }: { readonly sensitivity: SweepMetricSe
           No adjacent completed points have finite values for this metric, so no sensitivity interval can be calculated.
         </p>
       ) : (
-        <div className="mt-2 overflow-x-auto rounded-sm border border-line">
+        <div tabIndex={0} role="region" aria-label="Scrollable sensitivity interval table" className="mt-2 overflow-x-auto rounded-sm border border-line">
           <table className="w-full min-w-[640px] border-collapse text-left text-xs">
             <caption className="sr-only">
               Finite-difference sensitivity for {sensitivity.label} between adjacent simulated sweep points
@@ -1080,7 +1080,7 @@ export function ParameterLab() {
                     the seed the engine reported as consumed.
                   </p>
                 </div>
-                <div className="overflow-x-auto">
+                <div tabIndex={0} role="region" aria-label="Scrollable sweep results table" className="overflow-x-auto">
                   <table className="w-full min-w-[720px] border-collapse text-left text-xs" data-testid="sweep-results-table">
                     <caption className="sr-only">
                       Actual sweep point results for {record.sweepParameter.displayName} with all supported model output metrics
@@ -1268,7 +1268,7 @@ export function ParameterLab() {
                   <summary className="cursor-pointer text-sm text-ink">
                     Review fixed parameters ({fixedRows.length})
                   </summary>
-                  <div className="mt-2 overflow-x-auto">
+                  <div tabIndex={0} role="region" aria-label="Scrollable fixed-parameters table" className="mt-2 overflow-x-auto">
                     <table className="w-full min-w-[280px] border-collapse text-left text-[11px]">
                       <caption className="sr-only">Non-swept model parameters held fixed for every sweep point</caption>
                       <thead>

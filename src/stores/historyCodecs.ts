@@ -8,6 +8,7 @@ import type {
 // here would bundle all simulation engines into one shared chunk.
 import {
   LIF_MODEL_ID,
+  LIF_MODEL_VERSION,
   validateLifParameters,
   validateLifSettings,
 } from '@/engine/neurons/lif/parameters';
@@ -15,6 +16,7 @@ import type { LifParameters, LifRunSummary } from '@/engine/neurons/lif';
 import {
   STDP_EXPERIMENT_ID,
   STDP_MODEL_ID,
+  STDP_MODEL_VERSION,
   validateStdpParameters,
   validateStdpSettings,
 } from '@/engine/synapses/stdp/parameters';
@@ -28,6 +30,7 @@ import {
   HOPFIELD_MAX_ITERATIONS,
   HOPFIELD_MAX_SEED,
   HOPFIELD_MODEL_ID,
+  HOPFIELD_MODEL_VERSION,
   validateHopfieldParameters,
   validateHopfieldSettings,
 } from '@/engine/networks/hopfield/parameters';
@@ -44,6 +47,7 @@ import {
   WAVES_MAX_NOISE_MV,
   WAVES_MAX_SEED,
   WAVES_MODEL_ID,
+  WAVES_MODEL_VERSION,
   WAVES_SAMPLE_RATES_HZ,
   WAVES_WINDOW_OPTIONS,
   validateWavesParameters,
@@ -59,6 +63,7 @@ import type {
 import {
   ARTIFICIAL_EXPERIMENT_ID,
   ARTIFICIAL_MODEL_ID,
+  ARTIFICIAL_MODEL_VERSION,
   validateArtificialParameters,
   validateArtificialSettings,
 } from '@/engine/learning/artificial/parameters';
@@ -71,6 +76,7 @@ import type {
 import {
   SPIKING_EXPERIMENT_ID,
   SPIKING_MODEL_ID,
+  SPIKING_MODEL_VERSION,
   validateSpikingNetworkParameters,
   validateSpikingNetworkSettings,
 } from '@/engine/networks/spiking/parameters';
@@ -82,6 +88,7 @@ import type {
 import {
   RATE_TIMING_EXPERIMENT_ID,
   RATE_TIMING_MODEL_ID,
+  RATE_TIMING_MODEL_VERSION,
   validateRateTimingParameters,
   validateRateTimingSettings,
 } from '@/engine/networks/rate-coding/parameters';
@@ -92,6 +99,7 @@ import type {
 import {
   DDM_EXPERIMENT_ID,
   DDM_MODEL_ID,
+  DDM_MODEL_VERSION,
   validateDdmParameters,
   validateDdmSettings,
 } from '@/engine/cognition/ddm/parameters';
@@ -99,6 +107,7 @@ import type { DdmChoice, DdmParameters, DdmRunSummary } from '@/engine/cognition
 import {
   BASAL_GANGLIA_EXPERIMENT_ID,
   BASAL_GANGLIA_MODEL_ID,
+  BASAL_GANGLIA_MODEL_VERSION,
   basalGangliaSteps,
   validateBasalGangliaParameters,
   validateBasalGangliaSettings,
@@ -110,6 +119,7 @@ import type {
 import {
   NEUROCHEM_EXPERIMENT_ID,
   NEUROCHEM_MODEL_ID,
+  NEUROCHEM_MODEL_VERSION,
   neurochemSteps,
   validateNeurochemParameters,
   validateNeurochemSettings,
@@ -1714,6 +1724,7 @@ interface ExpectedEnvelope {
   readonly experimentId: string;
   readonly laboratoryId: HistoryLaboratoryId;
   readonly modelId: HistoryModelId;
+  readonly modelVersion: string;
 }
 
 function randomnessAgrees(
@@ -1738,7 +1749,7 @@ function readEnvelope(value: unknown, expected: ExpectedEnvelope): RecordEnvelop
   if (value.experimentId !== expected.experimentId) return null;
   if (value.laboratoryId !== expected.laboratoryId) return null;
   if (value.modelId !== expected.modelId) return null;
-  if (typeof value.modelVersion !== 'string' || value.modelVersion.trim() === '') return null;
+  if (value.modelVersion !== expected.modelVersion) return null;
   if (!Number.isInteger(value.seed) || (value.seed as number) < 0) return null;
   if (value.randomness !== undefined && value.randomness !== 'deterministic' && value.randomness !== 'seeded') {
     return null;
@@ -1820,6 +1831,7 @@ function parseRecordForModel(modelId: HistoryModelId, rawRecord: unknown): Parse
       experimentId: LIF_EXPERIMENT_ID,
       laboratoryId: 'neurogenesis',
       modelId: LIF_MODEL_ID,
+      modelVersion: LIF_MODEL_VERSION,
     });
     if (!env) return null;
     const parsed = parseLifRecord(rawRecord, env);
@@ -1831,6 +1843,7 @@ function parseRecordForModel(modelId: HistoryModelId, rawRecord: unknown): Parse
       experimentId: STDP_EXPERIMENT_ID,
       laboratoryId: 'memora',
       modelId: STDP_MODEL_ID,
+      modelVersion: STDP_MODEL_VERSION,
     });
     if (!env) return null;
     const parsed = parseStdpRecord(rawRecord, env);
@@ -1847,6 +1860,7 @@ function parseRecordForModel(modelId: HistoryModelId, rawRecord: unknown): Parse
       experimentId: HOPFIELD_EXPERIMENT_ID,
       laboratoryId: 'memora',
       modelId: HOPFIELD_MODEL_ID,
+      modelVersion: HOPFIELD_MODEL_VERSION,
     });
     if (!env) return null;
     const parsed = parseHopfieldRecord(rawRecord, env);
@@ -1863,6 +1877,7 @@ function parseRecordForModel(modelId: HistoryModelId, rawRecord: unknown): Parse
       experimentId: WAVES_EXPERIMENT_ID,
       laboratoryId: 'waves',
       modelId: WAVES_MODEL_ID,
+      modelVersion: WAVES_MODEL_VERSION,
     });
     if (!env) return null;
     const parsed = parseWavesRecord(rawRecord, env);
@@ -1879,6 +1894,7 @@ function parseRecordForModel(modelId: HistoryModelId, rawRecord: unknown): Parse
       experimentId: ARTIFICIAL_EXPERIMENT_ID,
       laboratoryId: 'neurosynth',
       modelId: ARTIFICIAL_MODEL_ID,
+      modelVersion: ARTIFICIAL_MODEL_VERSION,
     });
     if (!env) return null;
     const parsed = parseArtificialRecord(rawRecord, env);
@@ -1895,6 +1911,7 @@ function parseRecordForModel(modelId: HistoryModelId, rawRecord: unknown): Parse
       experimentId: SPIKING_EXPERIMENT_ID,
       laboratoryId: 'neurosynth',
       modelId: SPIKING_MODEL_ID,
+      modelVersion: SPIKING_MODEL_VERSION,
     });
     if (!env) return null;
     const parsed = parseSpikingRecord(rawRecord, env);
@@ -1911,6 +1928,7 @@ function parseRecordForModel(modelId: HistoryModelId, rawRecord: unknown): Parse
       experimentId: RATE_TIMING_EXPERIMENT_ID,
       laboratoryId: 'neurosynth',
       modelId: RATE_TIMING_MODEL_ID,
+      modelVersion: RATE_TIMING_MODEL_VERSION,
     });
     if (!env) return null;
     const parsed = parseRateTimingRecord(rawRecord, env);
@@ -1927,6 +1945,7 @@ function parseRecordForModel(modelId: HistoryModelId, rawRecord: unknown): Parse
       experimentId: DDM_EXPERIMENT_ID,
       laboratoryId: 'cognition',
       modelId: DDM_MODEL_ID,
+      modelVersion: DDM_MODEL_VERSION,
     });
     if (!env) return null;
     const parsed = parseDdmRecord(rawRecord, env);
@@ -1943,6 +1962,7 @@ function parseRecordForModel(modelId: HistoryModelId, rawRecord: unknown): Parse
       experimentId: BASAL_GANGLIA_EXPERIMENT_ID,
       laboratoryId: 'neuropath',
       modelId: BASAL_GANGLIA_MODEL_ID,
+      modelVersion: BASAL_GANGLIA_MODEL_VERSION,
     });
     if (!env) return null;
     const parsed = parseBasalGangliaRecord(rawRecord, env);
@@ -1959,6 +1979,7 @@ function parseRecordForModel(modelId: HistoryModelId, rawRecord: unknown): Parse
       experimentId: NEUROCHEM_EXPERIMENT_ID,
       laboratoryId: 'neurochem',
       modelId: NEUROCHEM_MODEL_ID,
+      modelVersion: NEUROCHEM_MODEL_VERSION,
     });
     if (!env) return null;
     const parsed = parseNeurochemRecord(rawRecord, env);

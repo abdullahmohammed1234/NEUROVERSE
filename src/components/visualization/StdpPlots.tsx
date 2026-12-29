@@ -122,7 +122,7 @@ export function StdpLearningWindowPlot({ params, deltaTMs, className }: StdpLear
 
   return (
     <div className={cn('min-w-0', className)}>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Scrollable chart">
         <svg
           viewBox={`0 0 ${WINDOW_WIDTH} ${WINDOW_HEIGHT}`}
           role="img"
@@ -260,7 +260,7 @@ export function SinglePairTimeline({ params, className }: SinglePairTimelineProp
 
   return (
     <div className={cn('min-w-0', className)}>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Scrollable chart">
         <svg
           viewBox={`0 0 ${TIMELINE_WIDTH} ${TIMELINE_HEIGHT}`}
           role="img"
@@ -415,7 +415,7 @@ export function StdpProtocolPlot({ result, className }: StdpProtocolPlotProps) {
 
   return (
     <div className={cn('min-w-0', className)}>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Scrollable chart">
         <svg
           viewBox={`0 0 ${TRACE_WIDTH} ${TRACE_HEIGHT}`}
           role="img"

@@ -1,7 +1,7 @@
 # Leaky Integrate-and-Fire Neuron (`neurogenesis-lif`)
 
 **Model ID:** `neurogenesis-lif` · **Version:** `1.0.0` · **Laboratory:** NEUROGENESIS
-**Experiment ID:** `neurogenesis-n01-lif` · **Engine spec:** `0.2.0` · **App version:** `0.3.0` (0.2.0 when M1 shipped)
+**Experiment ID:** `neurogenesis-n01-lif` · **Engine spec:** `0.2.0` · **App version:** `1.0.0` (0.2.0 when M1 shipped; 0.3.0 when M2 shipped)
 
 This document describes the first registered scientific model in NEUROVERSE. It matches the implementation in `src/engine/neurons/lif/` and the workspace in `src/laboratories/neurogenesis/`. The LIF model is unchanged at M2; this note was updated only for the shared history store and the current app version.
 
@@ -198,7 +198,7 @@ These follow from the equations and the default parameters (step current 2 nA fr
 
 - First spike: \(50 + 20\ln 4 \approx 77.73\) ms after onset, where \(V_\infty = -70 + 10 \times 2 = -50\) mV.
 - While the step is active, each spike-to-spike cycle is \(\tau_{\mathrm{ref}} + \tau_m \ln\frac{V_\infty - V_{\mathrm{reset}}}{V_\infty - V_{\mathrm{th}}} = 2 + 20\ln 5 \approx 34.19\) ms.
-- Three spikes fit inside the 300 ms plateau (77.73, 111.91, 146.10 ms); after the step ends at 350 ms the membrane relaxes toward −70 mV, with a final spike near 317.27 ms. The default run therefore produces **8 spikes** and reports **16 Hz** over the 500 ms window.
+- Eight spikes occur during the 300 ms plateau, at about 77.73, 111.91, 146.10, 180.29, 214.48, 248.67, 282.86, and 317.05 ms; after the step ends at 350 ms the membrane relaxes toward −70 mV. The default run therefore produces **8 spikes** and reports **16 Hz** over the 500 ms window.
 - The default pulse protocol (50 ms onset, 100 ms duration, 2 nA) produces **3 spikes**; after the pulse ends at 150 ms the membrane relaxes back toward rest with no further spikes.
 - With constant 2 nA the same first-spike and cycle values apply for the whole 500 ms window (14 spikes).
 
@@ -210,7 +210,7 @@ Every completed run in the NEUROGENESIS workspace builds a frozen record with `c
 schemaVersion: 1
 engineVersion: "0.2.0"
 recordedAt: ISO-8601 timestamp
-appVersion: "0.3.0"   // "0.2.0" for runs recorded during M1
+appVersion: "1.0.0"   // earlier runs recorded 0.2.0 (M1) or 0.3.0 (M2)
 experimentId: "neurogenesis-n01-lif"
 laboratoryId: "neurogenesis"
 modelId: "neurogenesis-lif"
@@ -225,7 +225,7 @@ references: ["gerstner-2014", "abbott-1999", "hodgkin-huxley-1952", "kandel-2021
 limitations: [five specific LIF limitations]
 ```
 
-Inputs are cloned and the record is deep-frozen. The workspace shows this record in the Run record side panel: model ID and version, determinism note, parameters, initial conditions, timestep, duration, protocol, execution time, step count, references, and limitations. `appVersion` is informational (0.3.0 for runs at M2; 0.2.0 for runs recorded at M1) and is not restricted to a fixed value by the history codec.
+Inputs are cloned and the record is deep-frozen. The workspace shows this record in the Run record side panel: model ID and version, determinism note, parameters, initial conditions, timestep, duration, protocol, execution time, step count, references, and limitations. `appVersion` is informational (1.0.0 for current runs; earlier runs recorded 0.3.0 at M2 or 0.2.0 at M1) and is not restricted to a fixed value by the history codec.
 
 ### 7.1 History store
 

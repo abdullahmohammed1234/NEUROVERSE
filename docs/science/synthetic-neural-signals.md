@@ -1,7 +1,7 @@
 # Synthetic Neural Signals and Spectral Analysis (`waves-synthetic-spectrum`)
 
 **Model ID:** `waves-synthetic-spectrum` · **Version:** `1.0.0` · **Laboratory:** WAVES
-**Experiment ID:** `waves-n01-synthetic-spectrum` · **Engine spec:** `0.2.0` · **App version:** `0.3.0`
+**Experiment ID:** `waves-n01-synthetic-spectrum` · **Engine spec:** `0.2.0` · **App version:** `1.0.0`
 
 This document describes the M2 signal-generation and frequency-analysis model in NEUROVERSE. It matches the implementation in `src/engine/signals/waves/` and the WAVES workspace in `src/laboratories/waves/`.
 
@@ -11,7 +11,7 @@ This document describes the M2 signal-generation and frequency-analysis model in
 
 WAVES lets a user construct a stationary synthetic signal from a small number of sinusoids plus optional seeded Gaussian noise, inspect it in the time domain, and analyse its frequency content with a windowed FFT: single-sided amplitude and power spectral density (PSD) spectra, detected peaks, conventional band powers, an STFT spectrogram, and an optional frequency filter that actually modifies the analysed signal.
 
-It is an **educational signal-processing model of neural-like rhythms**, not a cortical-column simulation, not volume-conducted EEG, and not a recording from any person. The default demonstration is a controlled mixture with known component frequencies and amplitudes so that the computed spectrum can be checked against an analytical expectation. A biophysical alpha-rhythm model (Jansen–Rit) is planned for M6 and is not part of WAVES at M2.
+It is an **educational signal-processing model of neural-like rhythms**, not a cortical-column simulation, not volume-conducted EEG, and not a recording from any person. The default demonstration is a controlled mixture with known component frequencies and amplitudes so that the computed spectrum can be checked against an analytical expectation. A biophysical alpha-rhythm model (Jansen–Rit) remains a proposed future direction and is not part of WAVES in NEUROVERSE 1.0.
 
 ## 2. Signal generation
 
@@ -170,7 +170,7 @@ The spectrogram is computed from the analysed signal by `computeSpectrogram` usi
 
 - **Window:** periodic Hann, length \(L = f_s / 2\) samples (0.5 s for every supported sample rate).
 - **Hop:** \(L / 4 = f_s / 8\) samples (0.125 s).
-- **Frames:** full frames only, starting at sample 0 and stepping by the hop while `start + L <= N`. The frame centre time is \((start + L/2)/f_s\). The first and last 0.25 s of the record are therefore not covered. If the signal is shorter than one window, zero frames are computed and the UI states that honestly.
+- **Frames:** full frames only, starting at sample 0 and stepping by the hop while `start + L <= N`. The frame centre time is \((start + L/2)/f_s\). Frame centres span 0.25 s to \(T - 0.25\) s, so no frame centre lies in the first or last 0.25 s; the first and last frames still overlap those edge intervals. If the signal is shorter than one window, zero frames are computed and the UI states that honestly.
 - **Frequency spacing:** \(\Delta f_{\text{STFT}} = f_s / L = 2\) Hz (65 bins from 0 to Nyquist at 256 Hz, 129 at 512 Hz, 257 at 1024 Hz, 513 at 2048 Hz).
 - **Cell values:** single-sided, coherent-gain-corrected frame amplitudes in mV, matching the full-record amplitude convention. The canvas colour maps amplitude relative to the maximum cell amplitude in dB, from −60 dB (surface colour) to 0 dB (orange); the legend shows the dB scale and the axis labels state Hz and seconds.
 - With the default 2 s record at 512 Hz: \(L = 256\), hop 64, 13 frames with centres 0.25–1.75 s.
@@ -188,7 +188,7 @@ Every Run creates a frozen record:
 schemaVersion: 1
 engineVersion: "0.2.0"
 recordedAt: ISO-8601 timestamp
-appVersion: "0.3.0"
+appVersion: "1.0.0"
 experimentId: "waves-n01-synthetic-spectrum"
 laboratoryId: "waves"
 modelId: "waves-synthetic-spectrum"
@@ -212,9 +212,9 @@ Local history stores `WavesHistoryEntry` objects in the shared `neuroverse.histo
 3. **Windowing and leakage.** Bin-centred estimates are accurate to about half a bin; non-bin-centred components leak, Hann/Hamming widen the main lobe, and components closer than roughly four bins blur together. DC offsets leak into neighbouring bins under Hann/Hamming.
 4. **PSD convention.** The PSD is a single-sided density in mV²/Hz normalised by \(f_s\sum w[n]^2\); different conventions (e.g. one-sided versus two-sided, detrending, Welch averaging) give different numbers. The lab uses one documented convention and never labels raw FFT magnitudes as power.
 5. **Peak detection is heuristic.** Local maxima above 15% of the strongest non-DC bin, up to six, at bin centres; weak components below that threshold or close to a stronger one are not reported.
-6. **Filter and spectrogram limits.** The zero-phase raised-cosine filter is circular over the finite record, has 1 Hz half-width edges (2 Hz transition on each cutoff), and cannot separate overlapping components perfectly. The STFT uses a fixed 0.5 s Hann window and 0.125 s hop: frequency resolution is 2 Hz and frames do not cover the first/last 0.25 s; time and frequency resolution cannot both be improved at once.
+6. **Filter and spectrogram limits.** The zero-phase raised-cosine filter is circular over the finite record, has 1 Hz half-width edges (2 Hz transition on each cutoff), and cannot separate overlapping components perfectly. The STFT uses a fixed 0.5 s Hann window and 0.125 s hop: frequency resolution is 2 Hz and no frame centre lies in the first or last 0.25 s (edge frames still overlap those intervals); time and frequency resolution cannot both be improved at once.
 7. **Band names are conventions.** Delta/Theta/Alpha/Beta/Gamma boundaries are approximate and context-dependent; no band is mapped to an emotion, mental state, or cognitive function.
-8. **Jansen–Rit alpha model not included.** A biophysical population model is planned for M6 and is clearly labelled as planned, not simulated.
+8. **Jansen–Rit alpha model not included.** A biophysical population model remains a proposed future direction; it is clearly labelled as not implemented, not simulated.
 
 ## 10. Verification tests
 
@@ -230,4 +230,4 @@ Local history stores `WavesHistoryEntry` objects in the shared `neuroverse.histo
 4. Harris, F. J. (1978). On the use of windows for harmonic analysis with the discrete Fourier transform. *Proceedings of the IEEE*, 66(1), 51–83. doi:10.1109/PROC.1978.10837
 5. Oppenheim, A. V., & Schafer, R. W. (2010). *Discrete-Time Signal Processing* (3rd ed.). Pearson. (Verified record; no DOI; cited without DOI.)
 
-All five are verified entries in `src/research/referenceRegistry.ts` and appear, with links where available, in the WAVES Scientific notes. The Jansen–Rit reference (`jansen-rit-1995`) is listed separately as planned for M6 and is not used by this model.
+All five are verified entries in `src/research/referenceRegistry.ts` and appear, with links where available, in the WAVES Scientific notes. The Jansen–Rit reference (`jansen-rit-1995`) is listed separately as a proposed future direction and is not used by this model.

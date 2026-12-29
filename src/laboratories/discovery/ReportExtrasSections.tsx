@@ -1,3 +1,4 @@
+import { originLabel, statusLabel } from '@/experiments/report';
 import type { ResearchReport } from '@/experiments/reportStudio';
 import { formatDecimal } from '@/utils/format';
 
@@ -22,7 +23,7 @@ function Section({ id, letter, title, children }: { readonly id: string; readonl
 
 function Table({ headers, rows }: { readonly headers: readonly string[]; readonly rows: readonly (readonly string[])[] }) {
   return (
-    <div className="mt-3 overflow-x-auto">
+    <div tabIndex={0} role="region" aria-label="Scrollable table" className="mt-3 overflow-x-auto">
       <table className="w-full min-w-[460px] border-collapse text-left text-sm">
         <thead>
           <tr className="border-b border-line-strong">
@@ -93,7 +94,9 @@ export function ReportExtrasSections({ research }: { readonly research: Research
             headers={['Field', 'Value']}
             rows={[
               ['Record A', `${research.base.record.title} (${research.base.record.id})`],
+              ['Origin / status A', `${originLabel(research.base.record)} · ${statusLabel(research.base.record)}`],
               ['Record B', `${comparison.title} (${comparison.id})`],
+              ['Origin / status B', `${originLabel(comparison)} · ${statusLabel(comparison)}`],
               ['Compatibility', comparisonResult.badge],
               ['Reason', comparisonResult.reason ?? 'Compatible; see derived tables below.'],
             ]}
@@ -154,6 +157,14 @@ export function ReportExtrasSections({ research }: { readonly research: Research
               <p className="mt-2 text-sm leading-relaxed text-ink-soft">
                 {sweepComparison.badge}{sweepComparison.reason ? ` — ${sweepComparison.reason}` : ''}
               </p>
+              {sweepComparison.warnings.length > 0 ? (
+                <div className="mt-2 rounded-sm border border-warning/40 bg-warning-wash px-3.5 py-2.5 text-xs leading-relaxed text-ink-soft" data-testid="report-sweep-warnings">
+                  <p className="font-medium text-ink">Provenance and comparability warnings</p>
+                  <ul className="mt-1 list-disc space-y-1 pl-5">
+                    {sweepComparison.warnings.map((warning) => <li key={warning}>{warning}</li>)}
+                  </ul>
+                </div>
+              ) : null}
               {sweepComparison.comparable ? (
                 <Table
                   headers={['Metric', 'A range', 'B range', 'Max |B−A|', 'Mean |B−A|']}

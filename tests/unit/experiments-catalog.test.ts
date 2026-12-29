@@ -254,6 +254,19 @@ describe('experiment comparison rules', () => {
     expect(versionResult.comparable).toBe(false);
     expect(versionResult.reason).toMatch(/different model versions/i);
 
+    // Even two records that agree on an old version are rejected when that
+    // version is not the one installed in this build.
+    const oldA = loose(a);
+    oldA.modelVersion = '0.9.0';
+    const oldB = loose(a);
+    oldB.id = 'lif-old-b';
+    oldB.modelVersion = '0.9.0';
+    const oldVersionResult = compareExperiments(oldA as ExperimentRecord, oldB as ExperimentRecord);
+    expect(oldVersionResult.comparable).toBe(false);
+    expect(oldVersionResult.reason).toMatch(/installed in this build/i);
+    expect(oldVersionResult.badge).toMatch(/archived or unavailable model version/i);
+    expect(oldVersionResult.metricRows).toHaveLength(0);
+
     const archived = loose(a);
     archived.execution.status = 'archived';
     const archivedResult = compareExperiments(a, archived as ExperimentRecord);

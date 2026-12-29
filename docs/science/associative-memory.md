@@ -1,7 +1,7 @@
 # Associative Memory: Hopfield Network (`memora-hopfield`)
 
 **Model ID:** `memora-hopfield` · **Version:** `1.0.0` · **Laboratory:** MEMORA
-**Experiment ID:** `memora-hopfield-recall` · **Engine spec:** `0.2.0` · **App version:** `0.3.0`
+**Experiment ID:** `memora-hopfield-recall` · **Engine spec:** `0.2.0` · **App version:** `1.0.0`
 
 This document describes the M2 associative-memory model in NEUROVERSE. It matches the implementation in `src/engine/networks/hopfield/` and the Associative Memory Lab in `src/laboratories/memora/HopfieldLab.tsx`.
 
@@ -126,7 +126,7 @@ The live cue preview is recomputed from the current target, flip probability, an
 | `bitErrorsAfter` | Bits where the retrieved pattern differs from the target |
 | `retrievalAccuracy` | \(1 - \text{bitErrorsAfter} / N\) (fraction of retrieved bits equal to the target) |
 | `exactRecall` | `true` **only** when the retrieved pattern equals the target bit for bit (`bitErrorsAfter === 0`) |
-| `iterations` | Number of iterations executed (0 if the initial state is already a fixed point) |
+| `iterations` | Number of iterations executed (at least 1: a full sweep confirms convergence, so an initial fixed point is counted as 1) |
 | `converged` | A full iteration produced no state change |
 | `energyTrace`, `energyInitial`, `energyFinal` | Energy at iteration 0 and after every iteration |
 | `overlapWithTarget` | \((1/N) \sum_i s_i\, x_i^\mu\) for the target |
@@ -154,7 +154,7 @@ Every Run creates a frozen record:
 schemaVersion: 1
 engineVersion: "0.2.0"
 recordedAt: ISO-8601 timestamp
-appVersion: "0.3.0"
+appVersion: "1.0.0"
 experimentId: "memora-hopfield-recall"
 laboratoryId: "memora"
 modelId: "memora-hopfield"

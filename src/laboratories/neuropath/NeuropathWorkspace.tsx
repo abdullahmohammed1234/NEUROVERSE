@@ -578,7 +578,7 @@ export function NeuropathWorkspace() {
             deliberately reduced firing-rate network of seven lumped populations: cortex, direct striatum,
             indirect striatum, GPe, STN, GPi/SNr output, and thalamus.
           </p>
-          <div className="mt-5 overflow-x-auto rounded-sm border border-line bg-paper px-4 py-4 font-mono text-[13px] leading-7 text-ink">
+          <div tabIndex={0} role="region" aria-label="Scrollable equations" className="mt-5 overflow-x-auto rounded-sm border border-line bg-paper px-4 py-4 font-mono text-[13px] leading-7 text-ink">
             <p className="whitespace-nowrap">τ_i dr_i/dt = −r_i + φ( Σ_j w_ij r_j + I_i ), &nbsp; φ(x) = max(0, x)</p>
             <p className="whitespace-nowrap">Euler: r_i ← r_i + (Δt / τ_i) · ( φ(net_i) − r_i ), &nbsp; r_i(0) = 0</p>
             <p className="whitespace-nowrap">w(cortex→direct) = +0.70 · gD1 · d, &nbsp; w(cortex→indirect) = +0.70 · gD2 · (1.5 − 0.5·d)</p>
@@ -627,7 +627,7 @@ export function NeuropathWorkspace() {
           </dl>
 
           <h3 className="mt-8 font-display text-2xl leading-tight text-ink">Explicit connection table</h3>
-          <div className="mt-3 overflow-x-auto rounded-sm border border-line">
+          <div tabIndex={0} role="region" aria-label="Scrollable connection table" className="mt-3 overflow-x-auto rounded-sm border border-line">
             <table className="w-full min-w-[560px] border-collapse text-left text-xs">
               <caption className="sr-only">
                 All eleven effective connections of the reduced circuit with sign, base weight, transmitter, and pathway.

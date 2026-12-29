@@ -270,9 +270,9 @@ export const LABORATORIES: readonly LaboratoryDefinition[] = [
     topics: ['Experiment design', 'Reproducible execution', 'JSON export & import', 'Experiment reports'],
     plannedExperiments: [
       {
-        title: 'One-parameter sweep experiments',
+        title: 'Two-dimensional parameter sweeps',
         description:
-          'Run a controlled sweep over one schema parameter and compare the resulting metric series as a grouped experiment set.',
+          'Extend Parameter Lab beyond one-dimensional sweeps with shared-grid two-dimensional surfaces; not implemented in NEUROVERSE 1.0.',
         milestone: 'Future',
       },
       {

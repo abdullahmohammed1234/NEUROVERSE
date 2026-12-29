@@ -9,6 +9,7 @@ import {
   executeExperiment,
   exportExperimentJson,
   getExperimentAdapter,
+  MAX_IMPORT_CHARS,
   parseExperimentImport,
 } from '@/experiments';
 import type { ExperimentRecord } from '@/experiments/types';
@@ -324,5 +325,65 @@ describe('DISCOVERY workspace — library, comparison, import, recompute, duplic
     expect(within(report).getByText('Archived record')).toBeInTheDocument();
     expect(within(report).getByTestId('report-warnings')).toHaveTextContent(/cannot be recomputed/i);
     expect(report).toHaveTextContent(/Archived record: the model version is unavailable in this build, so stored results cannot be reproduced here/);
+  }, 20000);
+
+  it('uses stored data only for a version-mismatched record in the library card and report view', async () => {
+    const user = userEvent.setup();
+    const source = makeRecord('neurogenesis-lif', {
+      id: 'exp-old-version',
+      title: 'Old LIF version',
+      second: 11,
+      params: { currentAmplitude: 5 },
+    });
+    const envelope = JSON.parse(exportExperimentJson(source, stamp(12)));
+    envelope.experiment.modelVersion = '0.9.0';
+    const parsed = parseExperimentImport(JSON.stringify(envelope), stamp(13));
+    expect(parsed.ok).toBe(true);
+    const archived = parsed.record!;
+    expect(archived.execution.status).toBe('archived');
+    expect(archived.modelId).toBe('neurogenesis-lif');
+    expect(archived.modelVersion).toBe('0.9.0');
+    useExperimentLibraryStore.getState().addExperiment(archived);
+
+    renderApp(['/labs/discovery?tab=library']);
+    const main = screen.getByRole('main');
+    const library = await within(main).findByTestId('discovery-library', {}, { timeout: 5000 });
+    const entry = within(library).getAllByTestId('library-entry')[0]!;
+    // The current adapter must not format an old-version record.
+    expect(entry).toHaveTextContent(/Stored result summary preserved \(model version unavailable in this build\)/);
+    expect(entry).toHaveTextContent(/restingPotential=-70/);
+    expect(entry).not.toHaveTextContent(/Current amplitude=5/);
+    expect(within(entry).getByTestId('recompute-experiment')).toBeDisabled();
+
+    await user.click(within(entry).getByTestId('open-experiment'));
+    const report = await within(main).findByTestId('experiment-report');
+    expect(within(report).getByText('Archived record')).toBeInTheDocument();
+    expect(within(report).queryByRole('button', { name: /Recompute/i })).toBeNull();
+    expect(report).toHaveTextContent('Parameter key');
+    expect(report).not.toHaveTextContent(/Current amplitude/);
+    expect(report).toHaveTextContent(/numerical method description is unavailable because this model version is not installed in this build/i);
+    expect(report).toHaveTextContent(/NEUROGENESIS/);
+  }, 20000);
+
+  it('rejects clearly oversized import files before reading them into memory', async () => {
+    const user = userEvent.setup();
+    renderApp(['/labs/discovery?tab=library']);
+    const library = await within(screen.getByRole('main')).findByTestId('discovery-library', {}, { timeout: 5000 });
+    const fileInput = within(library).getByLabelText('Import experiment JSON file') as HTMLInputElement;
+    const huge = new File(['{}'], 'huge.json', { type: 'application/json' });
+    Object.defineProperty(huge, 'size', { value: MAX_IMPORT_CHARS * 4 + 1 });
+    let textRead = false;
+    Object.defineProperty(huge, 'text', {
+      value: () => {
+        textRead = true;
+        return Promise.resolve('{}');
+      },
+    });
+    await user.upload(fileInput, huge);
+    const errors = await within(library).findByTestId('import-errors');
+    expect(errors).toHaveTextContent(/larger than the 2,000,000 character import limit/i);
+    expect(textRead).toBe(false);
+    expect(useExperimentLibraryStore.getState().experiments).toHaveLength(0);
+    expect(useExperimentHistoryStore.getState().entries).toHaveLength(0);
   }, 20000);
 });

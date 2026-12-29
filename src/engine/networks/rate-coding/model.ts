@@ -194,7 +194,7 @@ function buildRateTimingResult(
   const bursty = buildTrainAnalysis(
     'bursty',
     'Bursty train',
-    'Two bursts of four spikes, then a 250 ms pause',
+    'Two bursts of four spikes separated by a 250 ms pause',
     RATE_TIMING_BURSTY_SPIKES_MS,
     windowStartMs,
     windowDurationMs,

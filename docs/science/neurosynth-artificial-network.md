@@ -1,7 +1,7 @@
 # Artificial Feedforward Network with Backpropagation (`neurosynth-artificial-network`)
 
 **Model ID:** `neurosynth-artificial-network` · **Version:** `1.0.0` · **Laboratory:** NEUROSYNTH
-**Experiment ID:** `neurosynth-n01-artificial-network` · **Engine spec:** `0.2.0` · **App version:** `0.4.0`
+**Experiment ID:** `neurosynth-n01-artificial-network` · **Engine spec:** `0.2.0` · **App version:** `1.0.0`
 
 This document describes NEUROSYNTH Model A, the small artificial feedforward network in NEUROVERSE. It matches the implementation in `src/engine/learning/artificial/` (`parameters.ts`, `network.ts`, `model.ts`) and the **Artificial network** section of the NEUROSYNTH workspace in `src/laboratories/neurosynth/ArtificialSection.tsx`.
 

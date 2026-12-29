@@ -172,7 +172,29 @@ describe('M10 experiment protocol', () => {
     expect(duplicate.ok).toBe(false);
     expect(JSON.parse(localStorage.getItem(PROTOCOL_STORAGE_KEY)!).state.protocols).toHaveLength(1);
 
-    const bad = sanitizeStoredProtocols([{ schemaVersion: 2, id: 'x', title: 'old' }, null, { schemaVersion: 1, id: '', title: 'bad' }, protocol]);
+    const incompleteProtocol = {
+      schemaVersion: 1,
+      id: 'protocol-incomplete',
+      title: 'Missing nested fields',
+      modelId: protocol.modelId,
+      modelVersion: protocol.modelVersion,
+      independentVariable: { key: 'currentAmplitude' },
+    };
+    const tamperedProtocol = {
+      ...protocol,
+      id: 'protocol-tampered',
+      seedPolicy: undefined,
+      expectedLimitations: 'not-an-array',
+    };
+    const bad = sanitizeStoredProtocols([
+      { schemaVersion: 2, id: 'x', title: 'old' },
+      null,
+      { schemaVersion: 1, id: '', title: 'bad' },
+      incompleteProtocol,
+      tamperedProtocol,
+      { ...protocol, id: 'protocol-bad-range', parameterRanges: [{ key: 'x', label: 'x', unit: '', min: 1, max: Number.NaN }] },
+      protocol,
+    ]);
     expect(bad.map((item) => item.id)).toEqual([protocol.id]);
     const tooMany = Array.from({ length: 30 }, (_, index) => ({ ...protocol, id: `p-${index}` }));
     expect(sanitizeStoredProtocols(tooMany)).toHaveLength(24);
@@ -185,14 +207,21 @@ describe('M11 sweep comparison', () => {
   it('compares compatible sweeps with exact grid, paired deltas, and seed/provenance warnings', async () => {
     const a = await makeSweep({}, 'sweep-a');
     const b0 = await makeSweep({ seedPolicy: { mode: 'fixed', baseSeed: 42 } }, 'sweep-b');
-    const b: SweepRecord = { ...b0, execution: { ...b0.execution, appVersion: '0.9.0' } };
+    const b: SweepRecord = {
+      ...b0,
+      execution: { ...b0.execution, appVersion: '0.9.0', engineVersion: '0.1.0' },
+    };
     const result = compareSweeps(a, b);
     expect(result.comparable).toBe(true);
-    expect(result.provenanceRows.some((row) => row.label === 'Created A' && row.a === a.createdAt)).toBe(true);
-    const createdA = result.provenanceRows.find((row) => row.label === 'Created A')!;
-    expect(createdA.b).toContain(b.title);
+    const created = result.provenanceRows.find((row) => row.label === 'Created')!;
+    expect(created.a).toBe(a.createdAt);
+    expect(created.b).toBe(b.createdAt);
+    const titleRow = result.provenanceRows.find((row) => row.label === 'Title / ID')!;
+    expect(titleRow.a).toContain(a.title);
+    expect(titleRow.b).toContain(b.title);
     expect(result.warnings.join(' ')).toMatch(/Seed policy differs/i);
     expect(result.warnings.join(' ')).toMatch(/different application versions/i);
+    expect(result.warnings.join(' ')).toMatch(/different engine specifications/i);
     expect(result.metricRows.length).toBe(2 * a.metrics.length);
     for (const point of result.metricRows) {
       if (point.a !== null && point.b !== null) expect(point.delta).toBeCloseTo(point.b - point.a, 12);
@@ -301,6 +330,35 @@ describe('M12 research report studio', () => {
     expect(report.markdown).not.toContain('## H. Research protocol');
     expect(report.markdown).not.toContain('## K. Analyst notes');
     expect(report.analystNotes).toBe('');
+  });
+
+  it('labels imported comparison-record provenance and includes sweep comparison warnings', async () => {
+    const record = makeRecord('exp-provenance-a', 2, 'Amplitude two');
+    const comparisonBase = makeRecord('exp-provenance-b', 4, 'Amplitude four');
+    const comparison: ExperimentRecord = {
+      ...comparisonBase,
+      origin: 'imported',
+      importedAt: '2026-12-29T00:30:00.000Z',
+    };
+    const lifSweep = { modelId: 'neurogenesis-lif', parameterKey: 'currentAmplitude', min: 1, max: 4, pointCount: 2 };
+    const sweepA = await makeSweep(lifSweep, 'report-sweep-w1');
+    const sweepBBase = await makeSweep(lifSweep, 'report-sweep-w2');
+    const sweepB: SweepRecord = {
+      ...sweepBBase,
+      origin: 'imported',
+      execution: { ...sweepBBase.execution, appVersion: '0.9.0' },
+    };
+    const report = buildResearchReport(
+      record,
+      { comparisonExperiment: comparison, sweeps: [sweepA, sweepB] },
+      '2026-12-29T03:30:00.000Z',
+    );
+    expect(report.markdown).toContain('Record B: Amplitude four (exp-provenance-b)');
+    expect(report.markdown).toContain(
+      'Origin: Imported from a portable NEUROVERSE experiment file; status: Imported stored results (not recomputed in this build).',
+    );
+    expect(report.markdown).toMatch(/At least one sweep is an imported record/);
+    expect(report.markdown).toMatch(/different application versions \(1\.0\.0 vs 0\.9\.0\)/);
   });
 
   it('uses allowlisted metadata and tested grid generation for comparison fixtures', () => {

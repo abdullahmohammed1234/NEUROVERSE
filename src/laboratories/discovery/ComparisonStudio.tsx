@@ -124,7 +124,7 @@ export function ComparisonStudio() {
                     {experimentComparison.differingConfig.length === 0 ? (
                       <p className="mt-2 text-sm text-ink-soft">No configuration differences were found.</p>
                     ) : (
-                      <div className="mt-2 overflow-x-auto">
+                      <div tabIndex={0} role="region" aria-label="Scrollable differing configuration table" className="mt-2 overflow-x-auto">
                         <table className="w-full min-w-[560px] border-collapse text-left text-xs">
                           <thead><tr className="border-b border-line-strong"><th scope="col" className="label-mono py-2 pr-3 text-muted">Field</th><th scope="col" className="label-mono py-2 pr-3 text-muted">A</th><th scope="col" className="label-mono py-2 text-muted">B</th></tr></thead>
                           <tbody className="divide-y divide-line">
@@ -138,7 +138,7 @@ export function ComparisonStudio() {
                   </div>
                   <div>
                     <h4 className="label-mono text-muted">Output metric comparison (actual stored values)</h4>
-                    <div className="mt-2 overflow-x-auto">
+                    <div tabIndex={0} role="region" aria-label="Scrollable output metric comparison table" className="mt-2 overflow-x-auto">
                       <table className="w-full min-w-[520px] border-collapse text-left text-xs">
                         <thead><tr className="border-b border-line-strong"><th scope="col" className="label-mono py-2 pr-3 text-muted">Metric</th><th scope="col" className="label-mono py-2 pr-3 text-muted">A</th><th scope="col" className="label-mono py-2 text-muted">B</th></tr></thead>
                         <tbody className="divide-y divide-line">
@@ -213,7 +213,7 @@ export function ComparisonStudio() {
                 <>
                   <div>
                     <h4 className="label-mono text-muted">Configuration, seed, and provenance differences</h4>
-                    <div className="mt-2 overflow-x-auto">
+                    <div tabIndex={0} role="region" aria-label="Scrollable sweep configuration and provenance table" className="mt-2 overflow-x-auto">
                       <table className="w-full min-w-[560px] border-collapse text-left text-xs">
                         <thead><tr className="border-b border-line-strong"><th scope="col" className="label-mono py-2 pr-3 text-muted">Field</th><th scope="col" className="label-mono py-2 pr-3 text-muted">A</th><th scope="col" className="label-mono py-2 text-muted">B</th></tr></thead>
                         <tbody className="divide-y divide-line">
@@ -230,7 +230,7 @@ export function ComparisonStudio() {
                   </div>
                   <div>
                     <h4 className="label-mono text-muted">Derived metric range and paired differences (B − A)</h4>
-                    <div className="mt-2 overflow-x-auto">
+                    <div tabIndex={0} role="region" aria-label="Scrollable sweep metric range and paired difference table" className="mt-2 overflow-x-auto">
                       <table className="w-full min-w-[680px] border-collapse text-left text-xs" data-testid="sweep-comparison-summary">
                         <thead><tr className="border-b border-line-strong"><th scope="col" className="label-mono py-2 pr-3 text-muted">Metric</th><th scope="col" className="label-mono py-2 pr-3 text-muted">A range</th><th scope="col" className="label-mono py-2 pr-3 text-muted">B range</th><th scope="col" className="label-mono py-2 pr-3 text-muted">Max |B−A|</th><th scope="col" className="label-mono py-2 text-muted">Mean |B−A|</th></tr></thead>
                         <tbody className="divide-y divide-line">
@@ -250,7 +250,7 @@ export function ComparisonStudio() {
                   </div>
                   <details className="rounded-sm border border-line bg-paper px-3.5 py-3">
                     <summary className="cursor-pointer text-sm font-medium text-ink">Paired point table ({sweepComparison.metricRows.length} rows)</summary>
-                    <div className="mt-2 max-h-96 overflow-auto">
+                    <div tabIndex={0} role="region" aria-label="Scrollable paired sweep point table" className="mt-2 max-h-96 overflow-auto">
                       <table className="w-full min-w-[600px] border-collapse text-left text-xs" data-testid="sweep-comparison-points">
                         <thead><tr className="border-b border-line-strong"><th scope="col" className="label-mono py-2 pr-3 text-muted">Parameter value</th><th scope="col" className="label-mono py-2 pr-3 text-muted">Metric</th><th scope="col" className="label-mono py-2 pr-3 text-muted">A</th><th scope="col" className="label-mono py-2 pr-3 text-muted">B</th><th scope="col" className="label-mono py-2 text-muted">B − A</th></tr></thead>
                         <tbody className="divide-y divide-line">

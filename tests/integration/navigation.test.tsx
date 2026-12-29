@@ -263,7 +263,7 @@ describe('application navigation', () => {
     renderAppAt('/labs/neurogenesis');
 
     await screen.findByRole('heading', { level: 1, name: 'Leaky Integrate-and-Fire Neuron' });
-    await user.click(screen.getByRole('button', { name: /Switch laboratory\. Current: NEUROGENESIS/ }));
+    await user.click(screen.getByRole('button', { name: /NEUROGENESIS — switch laboratory/ }));
 
     const dialog = screen.getByRole('dialog', { name: 'Laboratories' });
     expect(within(dialog).getByRole('link', { name: /NEUROGENESIS/ })).toHaveAttribute(

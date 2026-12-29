@@ -197,7 +197,7 @@ interface ResultTableProps {
 
 function ResultTable({ headers, rows, caption, testId, minWidth = 560 }: ResultTableProps) {
   return (
-    <div className="overflow-x-auto rounded-sm border border-line">
+    <div tabIndex={0} role="region" aria-label={`Scrollable table: ${caption}`} className="overflow-x-auto rounded-sm border border-line">
       <table
         data-testid={testId}
         className="w-full border-collapse text-left text-xs"
@@ -786,7 +786,7 @@ export function SignalLab({ initialConfig }: SignalLabProps = {}) {
                 unit="s"
                 value={config.event.eventTimeS}
                 step={0.1}
-                min={0}
+                min={0.1}
                 error={errorFor('event.eventTimeS')}
                 onChange={(value) => updateEvent({ eventTimeS: value })}
               />
@@ -856,7 +856,9 @@ export function SignalLab({ initialConfig }: SignalLabProps = {}) {
                   ['Sampling', `${config.sampleRateHz} Hz · ${config.durationS} s · ${windowLabel(config.windowFunction)} window`],
                   ['Filter', filterLabel(config)],
                   ['Noise', 'Optional seeded Gaussian noise per channel (mulberry32 + Box–Muller)'],
-                  ['Event demo', `${config.event.trialCount} seeded trials, averaged`],
+                  ['Event demo', config.channels[0] && config.channels[0].noiseLevelMv > 0
+                    ? `${config.event.trialCount} seeded trials, averaged`
+                    : `${config.event.trialCount} identical trials averaged (Channel 1 σ = 0)`],
                   ['Scientific scope', 'Synthetic teaching signals · not clinical EEG · not real ERP'],
                 ].map(([term, value]) => (
                   <div key={term} className="grid grid-cols-[7.5rem_1fr] gap-3 border-b border-line/70 pb-2 last:border-b-0 last:pb-0">
@@ -927,7 +929,8 @@ export function SignalLab({ initialConfig }: SignalLabProps = {}) {
               </li>
               <li className="border-l-2 border-line-strong pl-3">
                 <strong className="font-medium text-ink">Averaging:</strong> the event demonstration
-                shows how averaging repeated seeded trials suppresses independent noise; it is not
+                shows how averaging repeated trials suppresses independent noise when Channel 1 has
+                noise (with σ = 0 every trial is identical); it is not
                 evidence about any brain response.
               </li>
             </ul>
@@ -981,7 +984,9 @@ export function SignalLab({ initialConfig }: SignalLabProps = {}) {
                 ['Filter', filterLabel(result)],
                 ['Randomness', result.channels.some((channel) => channel.randomness === 'seeded') ? 'Seeded noise on at least one channel' : 'Deterministic · all σ = 0'],
                 ['Mix weights', result.mix.weights.map((weight) => fmt(weight, 2)).join(' · ')],
-                ['Event trials', `${result.eventRelated.trialCount} seeded trials averaged`],
+                ['Event trials', result.channels[0]?.randomness === 'seeded'
+                  ? `${result.eventRelated.trialCount} seeded trials averaged`
+                  : `${result.eventRelated.trialCount} identical trials averaged (Channel 1 σ = 0)`],
               ].map(([term, value]) => (
                 <div key={term} className="min-w-0 bg-raised px-4 py-3">
                   <dt className="label-mono text-[10px] text-muted">{term}</dt>
@@ -1254,8 +1259,8 @@ export function SignalLab({ initialConfig }: SignalLabProps = {}) {
               <p className="mt-1 max-w-[78ch] text-xs leading-relaxed text-muted">
                 STFT of each visible analysed signal (plus the weighted mix when enabled). The
                 existing WAVES spectrogram uses a periodic Hann window of 0.5 s, hop 0.125 s, and
-                2 Hz bin spacing; only full frames are used, so the first and last 0.25 s are not
-                covered. Colour is relative magnitude in dB from −60 (surface) to 0 (orange).
+                2 Hz bin spacing; only full frames are used, so no frame centre lies in the first or last
+                0.25 s (the edge frames still overlap those intervals). Colour is relative magnitude in dB from −60 (surface) to 0 (orange).
               </p>
             </div>
             {spectrogramSources.length === 0 ? (
@@ -1316,7 +1321,9 @@ export function SignalLab({ initialConfig }: SignalLabProps = {}) {
             figureId="Fig. SL-04"
             title="Synthetic event-related demonstration · single trial and trial average"
             aside={<Badge tone="orange">Synthetic · not a real ERP</Badge>}
-            caption={`Channel 1 background activity receives a smooth synthetic burst starting ${fmt(result.eventRelated.responseLatencyS, 2)} s after the synthetic event at ${fmt(result.eventRelated.eventTimeS, 2)} s, lasting ${fmt(result.eventRelated.responseDurationS, 2)} s at ${fmt(result.eventRelated.responseFrequencyHz, 2)} Hz. ${result.eventRelated.trialCount} seeded noise trials are averaged. Baseline window ${fmt(result.eventRelated.baselineWindowS[0], 2)}–${fmt(result.eventRelated.baselineWindowS[1], 2)} s; response window ${fmt(result.eventRelated.responseWindowS[0], 2)}–${fmt(result.eventRelated.responseWindowS[1], 2)} s. Averaging reduces independent zero-mean noise but does not create a biological signal; this is a teaching demonstration, not an ERP measurement.`}
+            caption={`Channel 1 background activity receives a smooth synthetic burst starting ${fmt(result.eventRelated.responseLatencyS, 2)} s after the synthetic event at ${fmt(result.eventRelated.eventTimeS, 2)} s, lasting ${fmt(result.eventRelated.responseDurationS, 2)} s at ${fmt(result.eventRelated.responseFrequencyHz, 2)} Hz. ${result.channels[0]?.randomness === 'seeded'
+              ? `${result.eventRelated.trialCount} seeded noise trials are averaged`
+              : `${result.eventRelated.trialCount} identical trials are averaged (Channel 1 σ = 0; no random numbers are drawn)`}. Baseline window ${fmt(result.eventRelated.baselineWindowS[0], 2)}–${fmt(result.eventRelated.baselineWindowS[1], 2)} s; response window ${fmt(result.eventRelated.responseWindowS[0], 2)}–${fmt(result.eventRelated.responseWindowS[1], 2)} s. Averaging reduces independent zero-mean noise but does not create a biological signal; this is a teaching demonstration, not an ERP measurement.`}
           >
             <SignalLabEventPlot result={result} />
           </FigureFrame>
@@ -1360,8 +1367,9 @@ export function SignalLab({ initialConfig }: SignalLabProps = {}) {
                   generated by mulberry32 + Box–Muller through the existing WAVES generator, two
                   draws per sample. σ = 0 draws no random numbers and is deterministic. The noise
                   experiment measures error against the same configuration at σ = 0; averaging across
-                  independent seeded trials reduces zero-mean noise but leaves correlated structure
-                  such as the deterministic background and synthetic response.
+                  independent noisy trials (when Channel 1 has noise) reduces zero-mean noise but
+                  leaves correlated structure such as the deterministic background and synthetic
+                  response; with σ = 0 every trial is identical.
                 </p>
                 <p>
                   <strong className="font-medium text-ink">Mixing and decomposition.</strong> The mix

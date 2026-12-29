@@ -194,7 +194,7 @@ export function HopfieldEnergyTracePlot({
 
   return (
     <div className={cn('min-w-0', className)}>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Scrollable memory grid">
         <svg
           viewBox={`0 0 ${ENERGY_WIDTH} ${ENERGY_HEIGHT}`}
           role="img"

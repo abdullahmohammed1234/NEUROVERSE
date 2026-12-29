@@ -29,11 +29,12 @@ import type { LifParameters } from '../../neurons/lif';
  *
  * Event and timestep handling (Δ t = settings.dt, default 1 ms):
  *   I_k = I_(k−1) · exp(−Δt/τ_s) + Σ_{t_e ∈ (t_(k−1), t_k]} w · exp(−(t_k − t_e)/τ_s)
- * The resulting I_k is held constant over the LIF step from t_(k−1) to t_k. An
- * input spike at t_e therefore acts immediately at its arrival time with
- * weight w, then decays exponentially. This is a first-order approximation of
- * the continuous drive: sub-step input timing is absorbed into the boundary
- * current, and smaller Δt resolves it more finely.
+ * The resulting I_k is held constant over the LIF step from t_(k−1) to t_k.
+ * Because I_k includes every input spike in (t_(k−1), t_k], it is evaluated at
+ * the step end and then applied across the step ending at t_k. A sub-step input
+ * spike can therefore affect the output membrane before its exact arrival time.
+ * This is a first-order end-boundary approximation of the continuous drive;
+ * smaller Δt resolves sub-step timing more finely.
  *
  * Input spike trains:
  * - regular: deterministic, spike m of input i at (m + 0.5) · 1000 / rate_i ms,
