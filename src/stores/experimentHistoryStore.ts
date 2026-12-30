@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist, type PersistStorage } from 'zustand/middleware';
+import { readStorageItem, removeStorageItem, writeStorageJson } from '@/stores/storageStatus';
 import {
   capHistoryEntries,
   createHistoryEntry,
@@ -102,9 +103,8 @@ function createEntryId(existing: readonly ExperimentHistoryEntry[]): string {
 function createSafeStorage(): PersistStorage<PersistedHistory> {
   return {
     getItem: (name) => {
-      if (typeof localStorage === 'undefined') return null;
       try {
-        const raw = localStorage.getItem(name);
+        const raw = readStorageItem(name);
         if (!raw) return null;
         const parsed: unknown = JSON.parse(raw);
         if (!isRecordObject(parsed)) return null;
@@ -118,20 +118,10 @@ function createSafeStorage(): PersistStorage<PersistedHistory> {
       }
     },
     setItem: (name, value) => {
-      if (typeof localStorage === 'undefined') return;
-      try {
-        localStorage.setItem(name, JSON.stringify(value));
-      } catch {
-        // Storage may be full or blocked; the in-memory history still works.
-      }
+      writeStorageJson(name, value);
     },
     removeItem: (name) => {
-      if (typeof localStorage === 'undefined') return;
-      try {
-        localStorage.removeItem(name);
-      } catch {
-        // Ignore storage failures.
-      }
+      removeStorageItem(name);
     },
   };
 }

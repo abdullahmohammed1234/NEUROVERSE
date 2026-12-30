@@ -412,6 +412,18 @@ export function sanitizeStoredExperiments(raw: unknown): ExperimentRecord[] {
   return kept;
 }
 
+/**
+ * Re-validate an untrusted experiment record payload with the same rules used
+ * by the experiment library and file import. Never executes a model. Used by
+ * the research-package layer so validation is not duplicated.
+ */
+export function validateExperimentRecordPayload(
+  value: unknown,
+  options: { readonly forceOrigin?: ExperimentOrigin; readonly importedAt?: string; readonly exportedAt?: string } = {},
+): { readonly record: ExperimentRecord | null; readonly errors: string[]; readonly warnings: string[] } {
+  return validateExperimentRecord(value, options);
+}
+
 export function createExperimentId(existing: readonly ExperimentRecord[]): string {
   const stamp = Date.now().toString(36);
   let id = `exp-${stamp}`;

@@ -90,3 +90,14 @@ Different models are rejected explicitly: their parameters, units, and output de
 Markdown is available via copy and download. The report view uses print styles (`@media print` hides site chrome and action bars) so **Print / Save PDF** in the browser produces a print-friendly PDF; no PDF library is bundled.
 
 Reports are computational learning and exploration artifacts. They are not peer-reviewed research papers, do not claim scientific validation, and must not be used for medical, diagnostic, or treatment decisions. Missing optional values (description, output, execution time, etc.) are shown as “Not available” or explicit no-data messages instead of invented values.
+
+## Research packages
+
+Phase 2 adds portable, inspectable research packages (`neuroverse.research-package`, schema 1) in DISCOVERY → Packages, WAVES → Signal Lab, and NEUROPATH → Circuit Builder. A package bundles identity, research question and hypothesis, the model or synthetic configuration with its seed/randomness policy, a 16-hex configuration hash, stored outputs and compact series, provenance, methods, limitations, references, and an optional Markdown report. Packages stay in the separate local library `neuroverse.research-packages` (schema 1, up to 16).
+
+- **Origin is explicit:** `original` (created locally), `imported` (stored data from a file; nothing executed), `recomputed` (explicitly re-run in this build, with a stored match/mismatch flag), and `archived` (inspection only because the engine specification or packaged experiment model version is unsupported here).
+- **Import is data-only:** files are strictly validated (format, schema, IDs, timestamps, subject configuration and outputs with the real validators, configuration hash, size limits) and never executed. Unsupported engine or model versions are archived; configuration-hash mismatches, malformed files, and duplicate package IDs are rejected without changing the library.
+- **Recompute is explicit:** it re-runs the installed engine on the packaged configuration, compares fresh outputs with stored outputs within tolerance 1e-9, replaces stored outputs, and records whether they matched. A mismatch is shown, never hidden.
+- **Hash scope:** the configuration hash is 64-bit FNV-1a over canonical JSON of the configuration only (sorted keys, domain separation). It is a non-cryptographic integrity check, not a signature.
+
+Full schema, limits, validation order, and UI behaviour: [research-packages.md](research-packages.md).

@@ -51,6 +51,7 @@ import {
 } from '@/stores/experimentHistoryStore';
 import { formatDecimal, formatRecordTime, formatSigned, summariesMatch } from '@/utils/format';
 import { BasalGangliaControls } from './BasalGangliaControls';
+import { CircuitBuilder } from './CircuitBuilder';
 import { registerNeuropathModels } from './register';
 
 registerNeuropathModels();
@@ -175,6 +176,7 @@ export function NeuropathWorkspace() {
     'Ready. Configure the circuit or choose a preset, then select Run simulation to compute the deterministic trajectory.',
   );
   const addRun = useExperimentHistoryStore((state) => state.addRun);
+  const [workspaceView, setWorkspaceView] = useState<'basal-ganglia' | 'circuit-builder'>('basal-ganglia');
 
   const validation = useMemo(() => validateBasalGangliaConfiguration(params, settings), [params, settings]);
   const registration = modelRegistry.get(basalGangliaModel.id);
@@ -439,7 +441,7 @@ export function NeuropathWorkspace() {
                     {formatDecimal(finalOf(run.summary, metric.id), 3)}
                     <span className="text-xs text-muted">a.u.</span>
                   </dd>
-                  <p className="mt-1.5 text-[11px] leading-snug text-muted">{metric.note}</p>
+                  <dd className="mt-1.5 text-[11px] leading-snug text-muted">{metric.note}</dd>
                 </div>
               ))}
             </dl>
@@ -794,6 +796,10 @@ export function NeuropathWorkspace() {
     </>
   );
 
+  if (workspaceView === 'circuit-builder') {
+    return <CircuitBuilder onClose={() => setWorkspaceView('basal-ganglia')} />;
+  }
+
   return (
     <ExperimentWorkspace
       eyebrow={`NEUROPATH · Experiment P-01 · Model ${basalGangliaModel.id} v${basalGangliaModel.version}`}
@@ -809,6 +815,14 @@ export function NeuropathWorkspace() {
           <Button variant="secondary" size="sm" onClick={handleReset} disabled={!run}>
             <Icon name="reset" className="h-4 w-4" />
             Reset
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setWorkspaceView('circuit-builder')}
+            data-testid="open-circuit-builder"
+          >
+            Circuit builder
           </Button>
         </>
       }

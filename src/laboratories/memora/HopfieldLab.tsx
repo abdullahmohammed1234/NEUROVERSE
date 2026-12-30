@@ -746,7 +746,7 @@ export function HopfieldLab() {
                   <dd className="mt-2 font-mono text-[1.5rem] leading-none text-ink">
                     {metric.value}
                   </dd>
-                  <p className="mt-1.5 text-[11px] leading-snug text-muted">{metric.note}</p>
+                  <dd className="mt-1.5 text-[11px] leading-snug text-muted">{metric.note}</dd>
                 </div>
               ))}
             </dl>

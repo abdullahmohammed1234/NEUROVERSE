@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, type PointerEvent as ReactPointerEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import {
   BufferAttribute,
@@ -16,6 +16,9 @@ import {
   BRAIN_CONNECTIONS,
   BRAIN_REGION_BY_ID,
   BRAIN_REGIONS,
+  BRAIN_STRUCTURE_CLASS_BY_ID,
+  BRAIN_STRUCTURE_CLASS_LABELS,
+  regionHemisphereLabel,
   type BrainConnectionType,
   type BrainRegionId,
 } from '@/research';
@@ -51,6 +54,8 @@ export interface BrainViewer3DProps {
   readonly highlightedConnectionIds: readonly string[];
   readonly activeRegionIds: readonly BrainRegionId[];
   readonly onSelectRegion: (regionId: BrainRegionId) => void;
+  /** Optional hover callback used by the DOM hover label. */
+  readonly onHoverRegion?: (regionId: BrainRegionId | null) => void;
 }
 
 interface ViewerControl {
@@ -335,6 +340,7 @@ function BrainScene({
   highlightedConnectionIds,
   activeRegionIds,
   onSelectRegion,
+  onHoverRegion,
   rotation,
   resolvedTheme,
 }: BrainSceneProps) {
@@ -514,6 +520,28 @@ function BrainScene({
     onSelectRegion(classifyCorticalRegion(local.x, local.y, local.z));
   };
 
+  const handleCortexMove = (event: ThreeEvent<PointerEvent>) => {
+    event.stopPropagation();
+    if (rotation.current?.dragging) {
+      onHoverRegion?.(null);
+      return;
+    }
+    const faceIndex = (event as ThreeEvent<PointerEvent> & { readonly faceIndex?: number }).faceIndex;
+    if (faceIndex !== undefined) {
+      const region = cerebrum.faceRegions[faceIndex];
+      if (region) {
+        onHoverRegion?.(region);
+        return;
+      }
+    }
+    const local = event.object.worldToLocal(event.point.clone());
+    onHoverRegion?.(classifyCorticalRegion(local.x, local.y, local.z));
+  };
+
+  const handleRegionOut = () => {
+    onHoverRegion?.(null);
+  };
+
   return (
     <group ref={groupRef} rotation={[DEFAULT_ROTATION.x, DEFAULT_ROTATION.y, 0]}>
       {edges.map((edge) => {
@@ -586,6 +614,11 @@ function BrainScene({
                 event.stopPropagation();
                 onSelectRegion(region.id);
               }}
+              onPointerMove={(event) => {
+                event.stopPropagation();
+                if (!rotation.current?.dragging) onHoverRegion?.(region.id);
+              }}
+              onPointerOut={handleRegionOut}
             >
               <meshStandardMaterial
                 color={color}
@@ -602,7 +635,13 @@ function BrainScene({
         )}
 
       {/* Unified folded cortical shell. */}
-      <mesh geometry={cerebrum.geometry} onClick={handleCortexClick} renderOrder={2}>
+      <mesh
+        geometry={cerebrum.geometry}
+        onClick={handleCortexClick}
+        onPointerMove={handleCortexMove}
+        onPointerOut={handleRegionOut}
+        renderOrder={2}
+      >
         <meshStandardMaterial
           vertexColors
           transparent
@@ -625,6 +664,11 @@ function BrainScene({
           event.stopPropagation();
           onSelectRegion('cerebellum');
         }}
+        onPointerMove={(event) => {
+          event.stopPropagation();
+          if (!rotation.current?.dragging) onHoverRegion?.('cerebellum');
+        }}
+        onPointerOut={handleRegionOut}
       >
         <meshStandardMaterial
           color={selectedRegionId === 'cerebellum' ? tokens.signal : tokens[REGION_COLOR_KEY.cerebellum]}
@@ -645,6 +689,11 @@ function BrainScene({
           event.stopPropagation();
           onSelectRegion('brainstem');
         }}
+        onPointerMove={(event) => {
+          event.stopPropagation();
+          if (!rotation.current?.dragging) onHoverRegion?.('brainstem');
+        }}
+        onPointerOut={handleRegionOut}
       >
         <meshStandardMaterial
           color={selectedRegionId === 'brainstem' ? tokens.signal : tokens[REGION_COLOR_KEY.brainstem]}
@@ -673,6 +722,9 @@ export default function BrainViewer3D({
   const containerRef = useRef<HTMLDivElement>(null);
   const controlRef = useRef<ViewerControl | null>(null);
   const lastPointer = useRef({ x: 0, y: 0 });
+  const dragOrigin = useRef({ x: 0, y: 0 });
+  const dragCaptured = useRef(false);
+  const [hoveredRegionId, setHoveredRegionId] = useState<BrainRegionId | null>(null);
   const rotation = useRef<RotationState>({
     x: DEFAULT_ROTATION.x,
     y: DEFAULT_ROTATION.y,
@@ -686,6 +738,10 @@ export default function BrainViewer3D({
 
   const requestRender = useCallback(() => {
     controlRef.current?.invalidate();
+  }, []);
+
+  const handleHoverRegion = useCallback((regionId: BrainRegionId | null) => {
+    setHoveredRegionId(regionId);
   }, []);
 
   const adjustZoom = useCallback(
@@ -719,17 +775,33 @@ export default function BrainViewer3D({
   const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     // Capture phase keeps drag rotation working even when R3F handles the
     // pointer event on the canvas first. Ignore drags that start on controls.
+    // Do not capture the pointer yet: pointer capture on pointer down would
+    // steal the pointer-up event from the R3F canvas and suppress region
+    // clicks. Capture starts only when the pointer actually moves as a drag.
     if (event.button !== 0) return;
     if ((event.target as HTMLElement | null)?.closest('button')) return;
+    setHoveredRegionId(null);
     const state = rotation.current;
     state.dragging = true;
     lastPointer.current = { x: event.clientX, y: event.clientY };
-    event.currentTarget.setPointerCapture?.(event.pointerId);
+    dragOrigin.current = { x: event.clientX, y: event.clientY };
+    dragCaptured.current = false;
   };
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     const state = rotation.current;
     if (!state.dragging) return;
+    if (!dragCaptured.current) {
+      const travelX = event.clientX - dragOrigin.current.x;
+      const travelY = event.clientY - dragOrigin.current.y;
+      if (Math.hypot(travelX, travelY) < 3) return;
+      dragCaptured.current = true;
+      try {
+        event.currentTarget.setPointerCapture?.(event.pointerId);
+      } catch {
+        // Pointer capture is best-effort; drag rotation still works inside the viewer.
+      }
+    }
     const dx = event.clientX - lastPointer.current.x;
     const dy = event.clientY - lastPointer.current.y;
     lastPointer.current = { x: event.clientX, y: event.clientY };
@@ -741,7 +813,10 @@ export default function BrainViewer3D({
 
   const endDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
     rotation.current.dragging = false;
-    event.currentTarget.releasePointerCapture?.(event.pointerId);
+    dragCaptured.current = false;
+    if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
+      event.currentTarget.releasePointerCapture?.(event.pointerId);
+    }
   };
 
   return (
@@ -753,6 +828,7 @@ export default function BrainViewer3D({
       onPointerMoveCapture={handlePointerMove}
       onPointerUpCapture={endDrag}
       onPointerCancelCapture={endDrag}
+      onPointerLeave={() => setHoveredRegionId(null)}
     >
       <Canvas
         frameloop="demand"
@@ -780,6 +856,7 @@ export default function BrainViewer3D({
           highlightedConnectionIds={highlightedConnectionIds}
           activeRegionIds={activeRegionIds}
           onSelectRegion={onSelectRegion}
+          onHoverRegion={handleHoverRegion}
           rotation={rotation}
           resolvedTheme={resolved}
         />
@@ -787,6 +864,18 @@ export default function BrainViewer3D({
       <p className="pointer-events-none absolute left-3 top-3 max-w-[70%] font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
         Simplified schematic · drag to rotate · not to scale
       </p>
+      {hoveredRegionId ? (
+        <p
+          data-testid="ns-3d-hover"
+          className="pointer-events-none absolute bottom-3 left-3 max-w-[60%] rounded-sm border border-line bg-raised px-2.5 py-1.5 text-xs text-ink"
+        >
+          <span className="font-medium">{BRAIN_REGION_BY_ID[hoveredRegionId].name}</span>
+          <span className="block font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
+            {BRAIN_STRUCTURE_CLASS_LABELS[BRAIN_STRUCTURE_CLASS_BY_ID[hoveredRegionId]]} ·{' '}
+            {regionHemisphereLabel(BRAIN_REGION_BY_ID[hoveredRegionId])}
+          </span>
+        </p>
+      ) : null}
       <div
         className="absolute bottom-3 right-3 flex flex-wrap items-center gap-1.5"
         onPointerDown={(event) => event.stopPropagation()}

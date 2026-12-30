@@ -44,6 +44,11 @@ export type SweepPointStatus = 'completed' | 'failed';
 export type SweepOrigin = 'local' | 'imported';
 export type SweepSeedMode = 'fixed' | 'increment';
 
+export const MIN_SWEEP_REPLICATES = 1;
+export const MAX_SWEEP_REPLICATES = 5;
+export const SWEEP_REPLICATE_POLICY_NOTE =
+  'Multi-seed replicates are supported only for stochastic models that consume a seed. For each point, replicate r uses a deterministically derived seed: fixed policy → baseSeed + r; increment policy → baseSeed + pointIndex × replicateCount + r (r = 0 … replicateCount − 1). This keeps seeds explicit and reproducible. A deterministic model is rejected if more than one replicate is requested, because repeated runs at the same configuration are identical and are not independent samples.';
+
 export interface SweepMetricDefinition {
   /** Stable metric identifier used in stored point results and sensitivity output. */
   readonly id: string;
@@ -80,6 +85,8 @@ export interface SweepSeedPolicy {
   readonly mode: SweepSeedMode;
   /** Base seed for seeded models. Unused (and stored as 0) for deterministic models. */
   readonly baseSeed: number;
+  /** Independent seeded runs per sweep point (1–5). Omitted means 1. Seeded models only. */
+  readonly replicateCount?: number;
 }
 
 export interface SweepConfig {
@@ -101,12 +108,49 @@ export interface SweepPointExecution {
   readonly stepCount: number;
 }
 
+export interface SweepSummaryStatistics {
+  readonly metricId: string;
+  /** Number of completed replicates with a finite value for this metric. */
+  readonly n: number;
+  readonly mean: number | null;
+  /** Sample standard deviation (denominator n − 1); null when n < 2. */
+  readonly sampleStandardDeviation: number | null;
+  readonly standardError: number | null;
+  readonly median: number | null;
+  readonly min: number | null;
+  readonly max: number | null;
+  /** Descriptive 95% t-interval for the mean of the simulated runs; null when n < 2. */
+  readonly interval: SweepInterval | null;
+  readonly note: string;
+}
+
+export interface SweepInterval {
+  readonly method: 't-interval';
+  readonly confidenceLevel: 0.95;
+  readonly df: number;
+  readonly lower: number;
+  readonly upper: number;
+  readonly note: string;
+}
+
+export interface SweepReplicateResult {
+  readonly replicateIndex: number;
+  readonly seedApplied: number;
+  readonly seedUsed: number | null;
+  readonly randomness: RandomnessMode | null;
+  readonly status: SweepPointStatus;
+  readonly error: string | null;
+  readonly metrics: Readonly<Record<string, number | null>>;
+  readonly summary: ExperimentSummary | null;
+  readonly execution: SweepPointExecution | null;
+}
+
 export interface SweepPointResult {
   readonly index: number;
   readonly parameterValue: number;
-  /** Seed passed in the model's seed parameter (or 0 for deterministic models). */
+  /** First replicate's seed passed in the model's seed parameter (or 0 for deterministic models). */
   readonly seedApplied: number;
-  /** Seed actually consumed and reported by the engine; null when none was consumed. */
+  /** Seed actually consumed and reported by the first completed replicate; null when none was consumed. */
   readonly seedUsed: number | null;
   readonly randomness: RandomnessMode | null;
   readonly status: SweepPointStatus;
@@ -114,10 +158,15 @@ export interface SweepPointResult {
   readonly parameters: Record<string, SimulationParameterValue>;
   readonly settings: SimulationSettings;
   readonly initialCondition: number | null;
+  /** Mean across completed replicates for multi-seed points; the single run's metric otherwise. */
   readonly metrics: Readonly<Record<string, number | null>>;
-  /** Actual compact engine summary when completed; null for a failed point. */
+  /** Actual compact engine summary of the first completed replicate; null for a failed point. */
   readonly summary: ExperimentSummary | null;
   readonly execution: SweepPointExecution | null;
+  /** Per-seed replicate runs; present only when replicateCount > 1. */
+  readonly replicates?: readonly SweepReplicateResult[];
+  /** Per-metric summary statistics; present only when replicateCount > 1. */
+  readonly statistics?: Readonly<Record<string, SweepSummaryStatistics | null>>;
 }
 
 export interface SweepSensitivitySegment {
@@ -853,6 +902,11 @@ export function getSweepMetadata(modelId: string, parameterKey: string): SweepPa
   );
 }
 
+/** JSON-safe metadata snapshot used by stored sweep records and research packages. */
+export function sweepParameterSnapshot(metadata: SweepParameterMetadata): SweepRecord['sweepParameter'] {
+  return buildFixedMetadataSnapshot(metadata);
+}
+
 /** True when a model exposes an internal seeded random stream for some configuration. */
 export function modelHasSeedParameter(adapter: ExperimentModelAdapter): boolean {
   return adapter.seed.mode === 'parameter' && adapter.seed.parameterKey !== null;
@@ -965,9 +1019,150 @@ export function buildParameterValues(
   return values;
 }
 
-export function seedForPoint(seedPolicy: SweepSeedPolicy, index: number, adapter: ExperimentModelAdapter): number {
+/** Effective number of independent runs per point. Deterministic models always use 1. */
+export function effectiveReplicateCount(
+  seedPolicy: Pick<SweepSeedPolicy, 'replicateCount'> | undefined,
+  adapter: ExperimentModelAdapter,
+): number {
+  if (!modelHasSeedParameter(adapter)) return 1;
+  const raw = seedPolicy?.replicateCount;
+  if (raw === undefined) return 1;
+  if (!Number.isInteger(raw)) return 1;
+  return Math.max(MIN_SWEEP_REPLICATES, Math.min(MAX_SWEEP_REPLICATES, raw));
+}
+
+/**
+ * Deterministically derive the seed for one replicate. With replicateCount = 1
+ * this is identical to the original single-seed policy (fixed → baseSeed;
+ * increment → baseSeed + index). With R > 1: fixed → baseSeed + r;
+ * increment → baseSeed + index × R + r.
+ */
+export function replicateSeedForPoint(
+  seedPolicy: SweepSeedPolicy,
+  index: number,
+  replicate: number,
+  adapter: ExperimentModelAdapter,
+): number {
   if (!modelHasSeedParameter(adapter)) return 0;
-  return seedPolicy.mode === 'increment' ? seedPolicy.baseSeed + index : seedPolicy.baseSeed;
+  const count = effectiveReplicateCount(seedPolicy, adapter);
+  const r = Math.max(0, Math.min(count - 1, Math.trunc(replicate)));
+  const pointBase =
+    seedPolicy.mode === 'increment' ? seedPolicy.baseSeed + index * count : seedPolicy.baseSeed;
+  return pointBase + r;
+}
+
+export function seedForPoint(seedPolicy: SweepSeedPolicy, index: number, adapter: ExperimentModelAdapter): number {
+  return replicateSeedForPoint(seedPolicy, index, 0, adapter);
+}
+
+/** Two-sided 95% t critical values for small degrees of freedom. */
+const T_CRITICAL_95: Readonly<Record<number, number>> = {
+  1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306,
+  9: 2.262, 10: 2.228, 11: 2.201, 12: 2.179, 13: 2.16, 14: 2.145, 15: 2.131, 16: 2.12,
+  17: 2.11, 18: 2.101, 19: 2.093, 20: 2.086, 25: 2.06, 30: 2.042,
+};
+
+export const SWEEP_INTERVAL_NOTE =
+  '95% t-interval (mean ± t(0.975, n − 1) · s/√n) for the mean of the simulated replicate runs. It describes run-to-run variation of this stochastic model only. It is not a biological, experimental, or population confidence interval and says nothing about real-world uncertainty.';
+
+/**
+ * Descriptive statistics across completed replicate values for one metric.
+ * Missing/failed values are excluded and counted by n; nothing is imputed.
+ * Sample SD uses n − 1. With n < 2 the SD, standard error, and interval are null.
+ * Zero observed variance gives SD = 0 and an interval that collapses to the mean.
+ */
+export function computeMetricSummary(
+  metricId: string,
+  values: readonly (number | null | undefined)[],
+): SweepSummaryStatistics {
+  const finiteValues = values.filter(
+    (value): value is number => typeof value === 'number' && Number.isFinite(value),
+  );
+  const n = finiteValues.length;
+  if (n === 0) {
+    return {
+      metricId,
+      n: 0,
+      mean: null,
+      sampleStandardDeviation: null,
+      standardError: null,
+      median: null,
+      min: null,
+      max: null,
+      interval: null,
+      note: 'No completed replicate produced a finite value for this metric.',
+    };
+  }
+  const sorted = [...finiteValues].sort((a, b) => a - b);
+  const mean = finiteValues.reduce((sum, value) => sum + value, 0) / n;
+  const median =
+    n % 2 === 1
+      ? (sorted[(n - 1) / 2] as number)
+      : ((sorted[n / 2 - 1] as number) + (sorted[n / 2] as number)) / 2;
+  const min = sorted[0] as number;
+  const max = sorted[n - 1] as number;
+  if (n < 2) {
+    return {
+      metricId,
+      n,
+      mean,
+      sampleStandardDeviation: null,
+      standardError: null,
+      median,
+      min,
+      max,
+      interval: null,
+      note: 'Only one valid run: standard deviation, standard error, and the uncertainty interval need at least two runs.',
+    };
+  }
+  let sumSquares = 0;
+  for (const value of finiteValues) sumSquares += (value - mean) * (value - mean);
+  const variance = sumSquares / (n - 1);
+  const sd = variance > 0 ? Math.sqrt(variance) : 0;
+  const se = sd / Math.sqrt(n);
+  const df = n - 1;
+  const t = T_CRITICAL_95[df] ?? 1.96;
+  const halfWidth = t * se;
+  const zeroVariance = sd === 0;
+  return {
+    metricId,
+    n,
+    mean,
+    sampleStandardDeviation: sd,
+    standardError: se,
+    median,
+    min,
+    max,
+    interval: {
+      method: 't-interval',
+      confidenceLevel: 0.95,
+      df,
+      lower: mean - halfWidth,
+      upper: mean + halfWidth,
+      note: zeroVariance
+        ? 'All completed replicates produced the same value (zero observed variance), so the 95% t-interval collapses to the mean. It does not prove the absence of variation.'
+        : SWEEP_INTERVAL_NOTE,
+    },
+    note: zeroVariance
+      ? 'Zero observed variance across completed replicates; the 95% t-interval collapses to the mean.'
+      : 'Descriptive summary across completed replicate runs; missing values are excluded and nothing is imputed.',
+  };
+}
+
+/** Per-metric statistics for one sweep point from its replicate runs. */
+export function computePointStatistics(
+  metricIds: readonly string[],
+  replicates: readonly SweepReplicateResult[],
+): Record<string, SweepSummaryStatistics | null> {
+  const completed = replicates.filter((item) => item.status === 'completed');
+  const statistics: Record<string, SweepSummaryStatistics | null> = {};
+  for (const metricId of metricIds) {
+    statistics[metricId] = computeMetricSummary(
+      metricId,
+      completed.map((replicate) => replicate.metrics[metricId] ?? null),
+    );
+  }
+  return statistics;
 }
 
 /* ------------------------------------------------------------- validation */
@@ -1040,32 +1235,58 @@ export function validateSweepConfig(config: SweepConfig): ValidationResult {
   }
 
   const hasSeed = modelHasSeedParameter(adapter);
+  const rawReplicateCount = (config.seedPolicy as { replicateCount?: unknown } | undefined)?.replicateCount;
+  const replicateCountValid =
+    rawReplicateCount === undefined ||
+    (typeof rawReplicateCount === 'number' &&
+      Number.isInteger(rawReplicateCount) &&
+      rawReplicateCount >= MIN_SWEEP_REPLICATES &&
+      rawReplicateCount <= MAX_SWEEP_REPLICATES);
   if (!config.seedPolicy || (config.seedPolicy.mode !== 'fixed' && config.seedPolicy.mode !== 'increment')) {
     issues.push(metadataIssue('seedPolicy', 'Seed policy must be "fixed" or "increment".'));
   } else if (!Number.isInteger(config.seedPolicy.baseSeed) || config.seedPolicy.baseSeed < 0) {
     issues.push(metadataIssue('seedPolicy', 'Base seed must be a non-negative integer.'));
-  } else if (!hasSeed) {
-    if (config.seedPolicy.mode !== 'fixed' || config.seedPolicy.baseSeed !== 0) {
-      issues.push(
-        metadataIssue(
-          'seedPolicy',
-          'This model consumes no random seed in the sweep. Use a fixed seed policy with base seed 0.',
-        ),
-      );
-    }
+  } else if (!replicateCountValid) {
+    issues.push(
+      metadataIssue(
+        'seedPolicy',
+        `Replicate count must be an integer from ${MIN_SWEEP_REPLICATES} to ${MAX_SWEEP_REPLICATES}.`,
+      ),
+    );
   } else {
-    const maxSeed = seedMaxForAdapter(adapter);
-    const lastSeed =
-      config.seedPolicy.mode === 'increment' && Number.isInteger(config.pointCount)
-        ? config.seedPolicy.baseSeed + Math.max(0, config.pointCount - 1)
-        : config.seedPolicy.baseSeed;
-    if (config.seedPolicy.baseSeed > maxSeed || lastSeed > maxSeed) {
-      issues.push(
-        metadataIssue(
-          'seedPolicy',
-          `Seed must stay between 0 and ${maxSeed} for every sweep point under the selected seed policy.`,
-        ),
-      );
+    const replicateCount = rawReplicateCount === undefined ? 1 : (rawReplicateCount as number);
+    if (!hasSeed) {
+      if (config.seedPolicy.mode !== 'fixed' || config.seedPolicy.baseSeed !== 0) {
+        issues.push(
+          metadataIssue(
+            'seedPolicy',
+            'This model consumes no random seed in the sweep. Use a fixed seed policy with base seed 0.',
+          ),
+        );
+      }
+      if (replicateCount !== 1) {
+        issues.push(
+          metadataIssue(
+            'seedPolicy',
+            'This model is deterministic: repeated runs at the same configuration are identical and are not independent samples. Use 1 replicate.',
+          ),
+        );
+      }
+    } else {
+      const maxSeed = seedMaxForAdapter(adapter);
+      const pointCountForSeeds = Number.isInteger(config.pointCount) ? Math.max(1, config.pointCount) : 1;
+      const lastSeed =
+        config.seedPolicy.mode === 'increment'
+          ? config.seedPolicy.baseSeed + (pointCountForSeeds - 1) * replicateCount + (replicateCount - 1)
+          : config.seedPolicy.baseSeed + (replicateCount - 1);
+      if (config.seedPolicy.baseSeed > maxSeed || lastSeed > maxSeed) {
+        issues.push(
+          metadataIssue(
+            'seedPolicy',
+            `Seed must stay between 0 and ${maxSeed} for every sweep point and replicate under the selected seed policy.`,
+          ),
+        );
+      }
     }
   }
 
@@ -1314,7 +1535,71 @@ export function computeSweepSensitivity(
 }
 
 export const SENSITIVITY_METHOD_NOTE =
-  'Absolute sensitivity is the finite difference Δmetric/Δparameter between adjacent simulated points. Normalized sensitivity divides the relative metric change by the relative parameter change, using the left endpoint as reference, and is reported only when both reference values are nonzero. These are local slopes of the implemented model over the chosen parameter spacing; the sweep overall is a global sample of the selected range. Sensitivity is not causation and does not establish universal biological behavior.';
+  'Absolute sensitivity is the finite difference Δmetric/Δparameter between adjacent simulated points. Normalized sensitivity divides the relative metric change by the relative parameter change, using the left endpoint as reference, and is reported only when both reference values are nonzero. For multi-seed points the metric value is the mean over completed replicate runs. These are local finite-difference slopes of the implemented model over the chosen parameter spacing; the sweep overall is a global sample of the selected range. Sensitivity is not causation and does not establish universal biological behavior.';
+
+export interface SweepMetricRanking {
+  readonly metricId: string;
+  readonly label: string;
+  readonly unit: string;
+  readonly rank: number;
+  /** Number of adjacent intervals with a defined normalized sensitivity. */
+  readonly segmentsUsed: number;
+  readonly meanAbsoluteNormalizedSensitivity: number | null;
+  readonly maxAbsoluteNormalizedSensitivity: number | null;
+  readonly meanAbsoluteSensitivity: number | null;
+  readonly maxAbsoluteSensitivity: number | null;
+  readonly overallDirection: SweepMetricSensitivity['overallDirection'];
+  readonly note: string;
+}
+
+export const SENSITIVITY_RANKING_NOTE =
+  'Metrics are ranked by the mean of |normalized sensitivity| across adjacent intervals where it is defined; ties use the maximum |normalized sensitivity| and then the metric ID. Metrics without a defined normalized sensitivity are placed last. The ranking is descriptive for this sweep only: it compares outputs of one implemented model over the chosen range and is not a causal biological ranking.';
+
+/** Rank observed metrics by normalized finite-difference sensitivity for this sweep. */
+export function rankSweepSensitivity(
+  sensitivity: readonly SweepMetricSensitivity[],
+): SweepMetricRanking[] {
+  const scored = sensitivity.map((metric) => {
+    const normalized = metric.segments
+      .map((segment) => segment.normalizedSensitivity)
+      .filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
+    const absolute = metric.segments
+      .map((segment) => segment.absoluteSensitivity)
+      .filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
+    const meanNormalized = normalized.length > 0 ? normalized.reduce((sum, value) => sum + Math.abs(value), 0) / normalized.length : null;
+    const maxNormalized = normalized.length > 0 ? Math.max(...normalized.map((value) => Math.abs(value))) : null;
+    const meanAbsolute = absolute.length > 0 ? absolute.reduce((sum, value) => sum + Math.abs(value), 0) / absolute.length : null;
+    const maxAbsolute = absolute.length > 0 ? Math.max(...absolute.map((value) => Math.abs(value))) : null;
+    return { metric, normalizedCount: normalized.length, meanNormalized, maxNormalized, meanAbsolute, maxAbsolute };
+  });
+  scored.sort((a, b) => {
+    if (a.meanNormalized === null && b.meanNormalized !== null) return 1;
+    if (a.meanNormalized !== null && b.meanNormalized === null) return -1;
+    if (a.meanNormalized !== null && b.meanNormalized !== null && a.meanNormalized !== b.meanNormalized) {
+      return b.meanNormalized - a.meanNormalized;
+    }
+    if (a.maxNormalized !== null && b.maxNormalized !== null && a.maxNormalized !== b.maxNormalized) {
+      return b.maxNormalized - a.maxNormalized;
+    }
+    return a.metric.metricId.localeCompare(b.metric.metricId);
+  });
+  return scored.map((entry, index) => ({
+    metricId: entry.metric.metricId,
+    label: entry.metric.label,
+    unit: entry.metric.unit,
+    rank: index + 1,
+    segmentsUsed: entry.normalizedCount,
+    meanAbsoluteNormalizedSensitivity: entry.meanNormalized,
+    maxAbsoluteNormalizedSensitivity: entry.maxNormalized,
+    meanAbsoluteSensitivity: entry.meanAbsolute,
+    maxAbsoluteSensitivity: entry.maxAbsolute,
+    overallDirection: entry.metric.overallDirection,
+    note:
+      entry.normalizedCount === 0
+        ? 'No interval has a defined normalized sensitivity (missing values or zero reference values); this metric is ranked last.'
+        : SENSITIVITY_RANKING_NOTE,
+  }));
+}
 
 /* ---------------------------------------------------------------- execution */
 
@@ -1350,21 +1635,49 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-function executeSweepPoint(input: {
-  readonly sweepId: string;
-  readonly index: number;
-  readonly parameterValue: number;
-  readonly config: SweepConfig;
-  readonly metadata: SweepParameterMetadata;
+function numbersAgree(a: number | null | undefined, b: number | null | undefined): boolean {
+  const left = a ?? null;
+  const right = b ?? null;
+  if (left === null || right === null) return left === right;
+  if (!Number.isFinite(left) || !Number.isFinite(right)) return false;
+  return Math.abs(left - right) <= 1e-9 * Math.max(1, Math.abs(left), Math.abs(right));
+}
+
+export interface AdapterPointRun {
+  readonly status: SweepPointStatus;
+  readonly error: string | null;
+  readonly randomness: RandomnessMode | null;
+  readonly seedUsed: number | null;
+  readonly metrics: Readonly<Record<string, number | null>>;
+  readonly summary: ExperimentSummary | null;
+  readonly executedAt: string;
+  readonly computeTimeMs: number;
+  readonly stepCount: number;
+}
+
+/**
+ * Run one configuration through the existing DISCOVERY adapter and extract
+ * the requested metrics. Shared by the 1-D sweep and the 2-D grid sweep so
+ * both use identical execution and measurement rules.
+ */
+export function runAdapterExperimentPoint(input: {
   readonly adapter: ExperimentModelAdapter;
+  readonly metadata: Pick<SweepParameterMetadata, 'metrics'>;
+  readonly assignments: Readonly<Record<string, number>>;
+  readonly seedApplied: number;
   readonly fixedParameters: SimulationParameters;
   readonly baseSettings: SimulationSettings;
-  readonly seedApplied: number;
   readonly timestamp: string;
   readonly clock: () => number;
-}): SweepPointResult {
+  readonly title: string;
+  readonly researchQuestion: string;
+  readonly description: string;
+  readonly pointId: string;
+}): AdapterPointRun {
   const modelParams = cloneParameters(input.fixedParameters);
-  modelParams[input.metadata.parameterKey] = input.parameterValue;
+  for (const [key, value] of Object.entries(input.assignments)) {
+    modelParams[key] = value;
+  }
   if (modelHasSeedParameter(input.adapter)) {
     modelParams[input.adapter.seed.parameterKey as string] = input.seedApplied;
   }
@@ -1375,23 +1688,22 @@ function executeSweepPoint(input: {
   const initialCondition = input.adapter.initialCondition
     ? input.adapter.defaultInitialValue(modelParams)
     : null;
-  const seedApplied = input.seedApplied;
   const started = input.clock();
   try {
     // The temporary experiment record is not persisted; the sweep writes the
     // real completion time measured around executeExperiment below.
     const { record } = executeExperiment(
       {
-        title: `${input.config.title} · point ${input.index + 1}`,
-        researchQuestion: input.config.researchQuestion,
-        description: `One point of a parameter sweep over ${input.metadata.parameterKey}.`,
-        modelId: input.config.modelId,
+        title: input.title,
+        researchQuestion: input.researchQuestion,
+        description: input.description,
+        modelId: input.adapter.modelId,
         parameters: cloneParameters(modelParams),
         settings,
         initialCondition,
       },
       {
-        id: `${input.sweepId}-p${input.index + 1}`,
+        id: input.pointId,
         createdAt: input.timestamp,
         executedAt: input.timestamp,
         computeTimeMs: 0,
@@ -1405,43 +1717,239 @@ function executeSweepPoint(input: {
       metrics[definition.id] = extractSweepMetric(definition, record.summary);
     }
     return {
-      index: input.index,
-      parameterValue: input.parameterValue,
-      seedApplied,
-      seedUsed: record.randomness === 'seeded' ? record.seed : null,
-      randomness: record.randomness,
       status: 'completed',
       error: null,
-      parameters: cloneParameters(modelParams),
-      settings: { ...record.settings },
-      initialCondition,
+      randomness: record.randomness,
+      seedUsed: record.randomness === 'seeded' ? record.seed : null,
       metrics,
       summary: cloneValue(record.summary),
-      execution: {
-        executedAt: record.execution.executedAt ?? input.timestamp,
-        computeTimeMs,
-        stepCount: record.execution.stepCount ?? 0,
-      },
+      executedAt: record.execution.executedAt ?? input.timestamp,
+      computeTimeMs,
+      stepCount: record.execution.stepCount ?? 0,
     };
   } catch (error) {
     const metrics: Record<string, number | null> = {};
     for (const definition of input.metadata.metrics) metrics[definition.id] = null;
     return {
-      index: input.index,
-      parameterValue: input.parameterValue,
+      status: 'failed',
+      error: errorMessage(error),
+      randomness: null,
+      seedUsed: null,
+      metrics,
+      summary: null,
+      executedAt: input.timestamp,
+      computeTimeMs: 0,
+      stepCount: 0,
+    };
+  }
+}
+
+export interface SeededPointRunsInput {
+  readonly pointId: string;
+  readonly title: string;
+  readonly researchQuestion: string;
+  readonly description: string;
+  readonly metadata: Pick<SweepParameterMetadata, 'metrics'>;
+  readonly assignments: Readonly<Record<string, number>>;
+  readonly fixedParameters: SimulationParameters;
+  readonly baseSettings: SimulationSettings;
+  readonly seedPolicy: SweepSeedPolicy;
+  readonly pointIndex: number;
+  readonly adapter: ExperimentModelAdapter;
+  readonly timestamp: string;
+  readonly clock: () => number;
+}
+
+export interface SeededPointRunsOutcome {
+  readonly seedApplied: number;
+  readonly seedUsed: number | null;
+  readonly randomness: RandomnessMode | null;
+  readonly status: SweepPointStatus;
+  readonly error: string | null;
+  readonly parameters: Record<string, SimulationParameterValue>;
+  readonly settings: SimulationSettings;
+  readonly initialCondition: number | null;
+  readonly metrics: Readonly<Record<string, number | null>>;
+  readonly summary: ExperimentSummary | null;
+  readonly execution: SweepPointExecution | null;
+  readonly replicates?: readonly SweepReplicateResult[];
+  readonly statistics?: Readonly<Record<string, SweepSummaryStatistics | null>>;
+}
+
+/**
+ * Run one configuration (one or more parameters assigned) with the declared
+ * seed policy. Shared by the 1-D sweep and the 2-D grid sweep so seed
+ * derivation, replicate aggregation, and statistics follow identical rules.
+ */
+export function executeSeededPointRuns(input: SeededPointRunsInput): SeededPointRunsOutcome {
+  const replicateCount = effectiveReplicateCount(input.seedPolicy, input.adapter);
+  const firstSeed = replicateSeedForPoint(input.seedPolicy, input.pointIndex, 0, input.adapter);
+  const modelParams = cloneParameters(input.fixedParameters);
+  for (const [key, value] of Object.entries(input.assignments)) {
+    modelParams[key] = value;
+  }
+  if (modelHasSeedParameter(input.adapter)) {
+    modelParams[input.adapter.seed.parameterKey as string] = firstSeed;
+  }
+  const settings =
+    input.adapter.settingsMode === 'derived'
+      ? input.adapter.defaultSettings(modelParams)
+      : { ...input.baseSettings };
+  const initialCondition = input.adapter.initialCondition
+    ? input.adapter.defaultInitialValue(modelParams)
+    : null;
+
+  const runReplicate = (replicateIndex: number, seedApplied: number): SweepReplicateResult => {
+    const run = runAdapterExperimentPoint({
+      adapter: input.adapter,
+      metadata: input.metadata,
+      assignments: input.assignments,
       seedApplied,
+      fixedParameters: input.fixedParameters,
+      baseSettings: input.baseSettings,
+      timestamp: input.timestamp,
+      clock: input.clock,
+      title: replicateCount > 1 ? `${input.title} · seed replicate ${replicateIndex + 1}` : input.title,
+      researchQuestion: input.researchQuestion,
+      description:
+        replicateCount > 1
+          ? `${input.description} Seed replicate ${replicateIndex + 1} of ${replicateCount}.`
+          : input.description,
+      pointId: replicateCount > 1 ? `${input.pointId}-r${replicateIndex + 1}` : input.pointId,
+    });
+    return {
+      replicateIndex,
+      seedApplied,
+      seedUsed: run.seedUsed,
+      randomness: run.randomness,
+      status: run.status,
+      error: run.error,
+      metrics: run.metrics,
+      summary: run.summary,
+      execution:
+        run.status === 'completed'
+          ? {
+              executedAt: run.executedAt,
+              computeTimeMs: run.computeTimeMs,
+              stepCount: run.stepCount,
+            }
+          : null,
+    };
+  };
+
+  if (replicateCount === 1) {
+    const replicate = runReplicate(0, firstSeed);
+    return {
+      seedApplied: firstSeed,
+      seedUsed: replicate.seedUsed,
+      randomness: replicate.randomness,
+      status: replicate.status,
+      error: replicate.error,
+      parameters: cloneParameters(modelParams),
+      settings: { ...settings },
+      initialCondition,
+      metrics: replicate.metrics,
+      summary: replicate.summary,
+      execution: replicate.execution,
+    };
+  }
+
+  const replicates: SweepReplicateResult[] = [];
+  for (let replicateIndex = 0; replicateIndex < replicateCount; replicateIndex += 1) {
+    const seedApplied = replicateSeedForPoint(input.seedPolicy, input.pointIndex, replicateIndex, input.adapter);
+    replicates.push(runReplicate(replicateIndex, seedApplied));
+  }
+  const completedReplicates = replicates.filter((item) => item.status === 'completed');
+  const metrics: Record<string, number | null> = {};
+  for (const definition of input.metadata.metrics) {
+    const values = completedReplicates
+      .map((replicate) => replicate.metrics[definition.id] ?? null)
+      .filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
+    metrics[definition.id] = values.length > 0 ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
+  }
+  const statistics = computePointStatistics(
+    input.metadata.metrics.map((definition) => definition.id),
+    replicates,
+  );
+  if (completedReplicates.length === 0) {
+    return {
+      seedApplied: firstSeed,
       seedUsed: null,
       randomness: null,
       status: 'failed',
-      error: errorMessage(error),
+      error: replicates.find((item) => item.error)?.error ?? 'All seed replicates failed.',
       parameters: cloneParameters(modelParams),
       settings: { ...settings },
       initialCondition,
       metrics,
       summary: null,
       execution: null,
+      replicates,
+      statistics,
     };
   }
+  const firstCompleted = completedReplicates[0] as SweepReplicateResult;
+  const failedCount = replicates.length - completedReplicates.length;
+  const execution = completedReplicates.reduce(
+    (accumulator, replicate) => ({
+      executedAt: replicate.execution?.executedAt ?? accumulator.executedAt,
+      computeTimeMs: accumulator.computeTimeMs + (replicate.execution?.computeTimeMs ?? 0),
+      stepCount: accumulator.stepCount + (replicate.execution?.stepCount ?? 0),
+    }),
+    { executedAt: input.timestamp, computeTimeMs: 0, stepCount: 0 },
+  );
+  return {
+    seedApplied: firstSeed,
+    seedUsed: firstCompleted.seedUsed,
+    randomness: firstCompleted.randomness,
+    status: 'completed',
+    error:
+      failedCount > 0
+        ? `${failedCount} of ${replicateCount} seed replicates failed; statistics use the ${completedReplicates.length} completed replicate${completedReplicates.length === 1 ? '' : 's'}.`
+        : null,
+    parameters: cloneParameters(modelParams),
+    settings: { ...settings },
+    initialCondition,
+    metrics,
+    summary: firstCompleted.summary,
+    execution,
+    replicates,
+    statistics,
+  };
+}
+
+function executeSweepPoint(input: {
+  readonly sweepId: string;
+  readonly index: number;
+  readonly parameterValue: number;
+  readonly config: SweepConfig;
+  readonly metadata: SweepParameterMetadata;
+  readonly adapter: ExperimentModelAdapter;
+  readonly fixedParameters: SimulationParameters;
+  readonly baseSettings: SimulationSettings;
+  readonly timestamp: string;
+  readonly clock: () => number;
+}): SweepPointResult {
+  const outcome = executeSeededPointRuns({
+    pointId: `${input.sweepId}-p${input.index + 1}`,
+    title: `${input.config.title} · point ${input.index + 1}`,
+    researchQuestion: input.config.researchQuestion,
+    description: `One point of a parameter sweep over ${input.metadata.parameterKey}.`,
+    metadata: input.metadata,
+    assignments: { [input.metadata.parameterKey]: input.parameterValue },
+    fixedParameters: input.fixedParameters,
+    baseSettings: input.baseSettings,
+    seedPolicy: input.config.seedPolicy,
+    pointIndex: input.index,
+    adapter: input.adapter,
+    timestamp: input.timestamp,
+    clock: input.clock,
+  });
+  return {
+    index: input.index,
+    parameterValue: input.parameterValue,
+    ...outcome,
+  };
 }
 
 export function createSweepId(existing: readonly { readonly id: string }[] = []): string {
@@ -1499,7 +2007,6 @@ export async function executeSweep(config: SweepConfig, options: SweepRunOptions
   for (let index = 0; index < parameterValues.length; index += 1) {
     if (options.signal?.aborted) throw new SweepCancelledError();
     const parameterValue = parameterValues[index] as number;
-    const seedApplied = seedForPoint(config.seedPolicy, index, adapter);
     const point = executeSweepPoint({
       sweepId: id,
       index,
@@ -1509,7 +2016,6 @@ export async function executeSweep(config: SweepConfig, options: SweepRunOptions
       adapter,
       fixedParameters,
       baseSettings,
-      seedApplied,
       timestamp: nowIso(now),
       clock,
     });
@@ -1687,6 +2193,9 @@ function validateSweepRecordInternal(
       seedPolicy: {
         mode: (value.seedPolicy as Record<string, unknown>).mode === 'increment' ? 'increment' : 'fixed',
         baseSeed: (value.seedPolicy as Record<string, unknown>).baseSeed as number,
+        ...((value.seedPolicy as Record<string, unknown>).replicateCount !== undefined
+          ? { replicateCount: (value.seedPolicy as Record<string, unknown>).replicateCount as number }
+          : {}),
       },
     });
     for (const issue of configCheck.issues) {
@@ -1697,6 +2206,21 @@ function validateSweepRecordInternal(
   const seedPolicyRaw = value.seedPolicy as Record<string, unknown>;
   if (seedPolicyRaw.mode !== 'fixed' && seedPolicyRaw.mode !== 'increment') errors.push('Seed policy mode must be "fixed" or "increment".');
   if (!Number.isInteger(seedPolicyRaw.baseSeed) || (seedPolicyRaw.baseSeed as number) < 0) errors.push('Seed policy baseSeed must be a non-negative integer.');
+  const replicateRaw = seedPolicyRaw.replicateCount;
+  const replicateRawValid =
+    replicateRaw === undefined ||
+    (typeof replicateRaw === 'number' &&
+      Number.isInteger(replicateRaw) &&
+      replicateRaw >= MIN_SWEEP_REPLICATES &&
+      replicateRaw <= MAX_SWEEP_REPLICATES);
+  if (!replicateRawValid) {
+    errors.push(`Seed policy replicateCount must be an integer from ${MIN_SWEEP_REPLICATES} to ${MAX_SWEEP_REPLICATES}.`);
+  }
+  const resolvedReplicateCount = replicateRawValid && typeof replicateRaw === 'number' ? replicateRaw : 1;
+  if (!modelHasSeedParameter(adapter) && resolvedReplicateCount !== 1) {
+    errors.push('Deterministic sweeps cannot use more than one replicate because repeated runs at the same configuration are identical and are not independent samples.');
+  }
+  const expectedReplicateCount = modelHasSeedParameter(adapter) ? resolvedReplicateCount : 1;
   if (modelHasSeedParameter(adapter)) {
     if (value.seedParameterKey !== adapter.seed.parameterKey) errors.push(`Seed parameter key must be "${adapter.seed.parameterKey}" for this model.`);
   } else if (value.seedParameterKey !== null) {
@@ -1705,8 +2229,13 @@ function validateSweepRecordInternal(
   const pointSeedPolicy: SweepSeedPolicy | null =
     (seedPolicyRaw.mode === 'fixed' || seedPolicyRaw.mode === 'increment') &&
     Number.isInteger(seedPolicyRaw.baseSeed) &&
-    (seedPolicyRaw.baseSeed as number) >= 0
-      ? { mode: seedPolicyRaw.mode as SweepSeedMode, baseSeed: seedPolicyRaw.baseSeed as number }
+    (seedPolicyRaw.baseSeed as number) >= 0 &&
+    replicateRawValid
+      ? {
+          mode: seedPolicyRaw.mode as SweepSeedMode,
+          baseSeed: seedPolicyRaw.baseSeed as number,
+          ...(typeof replicateRaw === 'number' ? { replicateCount: replicateRaw } : {}),
+        }
       : null;
 
   if (!Array.isArray(value.parameterValues) || value.parameterValues.some((item) => !isFiniteNumber(item))) {
@@ -1785,6 +2314,76 @@ function validateSweepRecordInternal(
       } else if (raw.seedApplied !== 0) {
         errors.push(`${label} seedApplied must be 0 for a deterministic sweep.`);
       }
+      let parsedReplicates: SweepReplicateResult[] | null = null;
+      if (raw.replicates !== undefined) {
+        if (!Array.isArray(raw.replicates)) {
+          errors.push(`${label} replicates must be a list.`);
+        } else if (expectedReplicateCount === 1) {
+          errors.push(`${label} contains replicate data but the seed policy declares one run per point.`);
+        } else {
+          if (raw.replicates.length !== expectedReplicateCount) {
+            errors.push(`${label} must contain exactly ${expectedReplicateCount} replicate runs.`);
+          }
+          const parsed: SweepReplicateResult[] = [];
+          raw.replicates.forEach((repRaw, rIndex) => {
+            const repLabel = `${label} replicate ${rIndex + 1}`;
+            if (!isObject(repRaw)) {
+              errors.push(`${repLabel} must be an object.`);
+              return;
+            }
+            if (repRaw.replicateIndex !== rIndex) errors.push(`${repLabel} has an invalid replicateIndex.`);
+            const expectedSeed = pointSeedPolicy ? replicateSeedForPoint(pointSeedPolicy, index, rIndex, adapter) : 0;
+            if (!isFiniteNumber(repRaw.seedApplied) || !Number.isInteger(repRaw.seedApplied) || repRaw.seedApplied < 0) {
+              errors.push(`${repLabel} seedApplied must be a non-negative integer.`);
+            } else if (repRaw.seedApplied !== expectedSeed) {
+              errors.push(`${repLabel} seedApplied does not follow the declared seed policy.`);
+            }
+            if (!(repRaw.seedUsed === null || (isFiniteNumber(repRaw.seedUsed) && Number.isInteger(repRaw.seedUsed) && repRaw.seedUsed >= 0))) errors.push(`${repLabel} seedUsed must be null or a non-negative integer.`);
+            if (!(repRaw.randomness === null || repRaw.randomness === 'deterministic' || repRaw.randomness === 'seeded')) errors.push(`${repLabel} randomness is invalid.`);
+            if (repRaw.status !== 'completed' && repRaw.status !== 'failed') errors.push(`${repLabel} status must be "completed" or "failed".`);
+            if (!(repRaw.error === null || typeof repRaw.error === 'string')) errors.push(`${repLabel} error must be null or a string.`);
+            if (!isObject(repRaw.metrics)) errors.push(`${repLabel} metrics are missing.`);
+            if (repRaw.status === 'completed') {
+              if (repRaw.randomness !== 'seeded') errors.push(`${repLabel} must be seeded; replicate runs require a stochastic seeded model.`);
+              if (repRaw.seedUsed !== repRaw.seedApplied) errors.push(`${repLabel} seedUsed must equal seedApplied when randomness is seeded.`);
+              if (!isObject(repRaw.summary)) {
+                errors.push(`${repLabel} needs an actual summary.`);
+              } else {
+                const summary = repRaw.summary as ExperimentSummary;
+                if (!adapter.validateSummary(summary)) errors.push(`${repLabel} summary does not match the current model schema.`);
+                if ((summary as Record<string, unknown>).randomness !== 'seeded') errors.push(`${repLabel} summary randomness disagrees with seeded randomness.`);
+                if (isObject(repRaw.metrics)) {
+                  for (const definition of metadata.metrics) {
+                    const repMetric = repRaw.metrics[definition.id];
+                    if (!(repMetric === null || isFiniteNumber(repMetric))) {
+                      errors.push(`${repLabel} metric "${definition.id}" must be a finite number or null.`);
+                      continue;
+                    }
+                    if (repMetric !== extractSweepMetric(definition, summary)) {
+                      errors.push(`${repLabel} metric "${definition.id}" disagrees with the actual stored summary.`);
+                    }
+                  }
+                }
+              }
+              if (!isObject(repRaw.execution) || !isIsoTimestamp(repRaw.execution.executedAt) || !isFiniteNumber(repRaw.execution.computeTimeMs) || repRaw.execution.computeTimeMs < 0 || !isFiniteNumber(repRaw.execution.stepCount)) errors.push(`${repLabel} execution metadata is missing.`);
+            } else {
+              if (repRaw.randomness !== null) errors.push(`${repLabel} failed run must have randomness = null.`);
+              if (repRaw.seedUsed !== null) errors.push(`${repLabel} failed run must have seedUsed = null.`);
+              if (repRaw.summary !== null) errors.push(`${repLabel} failed run must have summary = null.`);
+              if (repRaw.execution !== null) errors.push(`${repLabel} failed run must have execution = null.`);
+              if (isObject(repRaw.metrics)) {
+                for (const definition of metadata.metrics) {
+                  if (repRaw.metrics[definition.id] !== null) errors.push(`${repLabel} failed metric "${definition.id}" must be null.`);
+                }
+              }
+            }
+            parsed.push(repRaw as unknown as SweepReplicateResult);
+          });
+          parsedReplicates = parsed;
+        }
+      } else if (expectedReplicateCount > 1) {
+        errors.push(`${label} is missing its ${expectedReplicateCount} replicate runs.`);
+      }
       if (raw.status === 'completed') {
         if (raw.randomness === 'seeded') {
           if (raw.seedUsed !== raw.seedApplied) errors.push(`${label} seedUsed must equal seedApplied when randomness is seeded.`);
@@ -1855,7 +2454,93 @@ function validateSweepRecordInternal(
           }
         }
       }
-      if (raw.status === 'completed' && isObject(raw.summary) && isObject(raw.metrics)) {
+      if (parsedReplicates) {
+        const completedReps = parsedReplicates.filter((replicate) => replicate.status === 'completed');
+        if (completedReps.length === 0) {
+          if (raw.status !== 'failed') errors.push(`${label} must be failed because every replicate failed.`);
+          if (isObject(raw.metrics)) {
+            for (const definition of metadata.metrics) {
+              if (raw.metrics[definition.id] !== null) errors.push(`${label} failed metric "${definition.id}" must be null.`);
+            }
+          }
+        } else {
+          if (raw.status !== 'completed') errors.push(`${label} must be completed because at least one replicate completed.`);
+          const firstCompleted = completedReps[0] as SweepReplicateResult;
+          if (raw.seedUsed !== firstCompleted.seedUsed) errors.push(`${label} seedUsed must equal the first completed replicate's seedUsed.`);
+          if (raw.randomness !== firstCompleted.randomness) errors.push(`${label} randomness must equal the first completed replicate's randomness.`);
+          if (JSON.stringify(raw.summary) !== JSON.stringify(firstCompleted.summary)) {
+            errors.push(`${label} summary must equal the first completed replicate's summary.`);
+          }
+          if (isObject(raw.metrics)) {
+            for (const definition of metadata.metrics) {
+              const values = completedReps
+                .map((replicate) => replicate.metrics[definition.id] ?? null)
+                .filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
+              const expectedMean = values.length > 0 ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
+              const storedMetric = raw.metrics[definition.id];
+              if (!(storedMetric === null || isFiniteNumber(storedMetric))) {
+                errors.push(`${label} metric "${definition.id}" must be a finite number or null.`);
+              } else if (!numbersAgree(storedMetric as number | null, expectedMean)) {
+                errors.push(`${label} metric "${definition.id}" must equal the mean of the completed replicates.`);
+              }
+            }
+          }
+          if (isObject(raw.execution)) {
+            const expectedCompute = completedReps.reduce((sum, replicate) => sum + (replicate.execution?.computeTimeMs ?? 0), 0);
+            const expectedSteps = completedReps.reduce((sum, replicate) => sum + (replicate.execution?.stepCount ?? 0), 0);
+            const lastCompleted = completedReps[completedReps.length - 1] as SweepReplicateResult;
+            if (!numbersAgree(raw.execution.computeTimeMs as number, expectedCompute)) errors.push(`${label} execution computeTimeMs must equal the sum over completed replicates.`);
+            if (raw.execution.stepCount !== expectedSteps) errors.push(`${label} execution stepCount must equal the sum over completed replicates.`);
+            if (raw.execution.executedAt !== lastCompleted.execution?.executedAt) errors.push(`${label} execution executedAt must equal the last completed replicate's timestamp.`);
+          }
+        }
+        const expectedStats = computePointStatistics(
+          metadata.metrics.map((definition) => definition.id),
+          parsedReplicates,
+        );
+        if (!isObject(raw.statistics)) {
+          errors.push(`${label} statistics are missing for a multi-seed point.`);
+        } else {
+          for (const definition of metadata.metrics) {
+            const storedStats = raw.statistics[definition.id];
+            const expectedStatsForMetric = expectedStats[definition.id];
+            if (!isObject(storedStats) || !expectedStatsForMetric) {
+              errors.push(`${label} statistics for "${definition.id}" are missing or malformed.`);
+              continue;
+            }
+            if (storedStats.n !== expectedStatsForMetric.n) {
+              errors.push(`${label} statistics n for "${definition.id}" disagrees with the replicate runs.`);
+              continue;
+            }
+            for (const field of ['mean', 'sampleStandardDeviation', 'standardError', 'median', 'min', 'max'] as const) {
+              const storedValue = storedStats[field];
+              if (!(storedValue === null || isFiniteNumber(storedValue))) {
+                errors.push(`${label} statistic "${field}" for "${definition.id}" must be a finite number or null.`);
+                continue;
+              }
+              if (!numbersAgree(storedValue as number | null, expectedStatsForMetric[field])) {
+                errors.push(`${label} statistic "${field}" for "${definition.id}" disagrees with the replicate runs.`);
+              }
+            }
+            const storedInterval = storedStats.interval;
+            const expectedInterval = expectedStatsForMetric.interval;
+            if (expectedInterval === null) {
+              if (storedInterval !== null) errors.push(`${label} statistic interval for "${definition.id}" must be null.`);
+            } else if (
+              !isObject(storedInterval) ||
+              storedInterval.method !== 't-interval' ||
+              storedInterval.confidenceLevel !== 0.95 ||
+              storedInterval.df !== expectedInterval.df ||
+              !numbersAgree(storedInterval.lower as number, expectedInterval.lower) ||
+              !numbersAgree(storedInterval.upper as number, expectedInterval.upper)
+            ) {
+              errors.push(`${label} statistic interval for "${definition.id}" disagrees with the replicate runs.`);
+            }
+          }
+        }
+      } else if (raw.statistics !== undefined) {
+        errors.push(`${label} statistics are only valid together with replicate runs.`);
+      } else if (raw.status === 'completed' && isObject(raw.summary) && isObject(raw.metrics)) {
         const summary = raw.summary as ExperimentSummary;
         if (!adapter.validateSummary(summary)) {
           errors.push(`${label} summary does not match the current model schema.`);
@@ -1883,6 +2568,9 @@ function validateSweepRecordInternal(
   const normalizedPoints = points.map((point) => ({
     ...point,
     metrics: Object.fromEntries(metadata.metrics.map((definition) => [definition.id, point.metrics[definition.id] ?? null])),
+    ...(point.replicates
+      ? { statistics: computePointStatistics(metadata.metrics.map((definition) => definition.id), point.replicates) }
+      : {}),
   }));
   const sensitivity = computeSweepSensitivity(normalizedPoints, metadata.metrics);
   const origin: SweepOrigin = options.forceOrigin ?? (value.origin as SweepOrigin);
@@ -1904,7 +2592,11 @@ function validateSweepRecordInternal(
     fixedParameters: cloneParameters(fixedParameters as Record<string, SimulationParameterValue>),
     settings: { ...settings },
     seedParameterKey: modelHasSeedParameter(adapter) ? adapter.seed.parameterKey : null,
-    seedPolicy: { mode: seedPolicyRaw.mode as SweepSeedMode, baseSeed: seedPolicyRaw.baseSeed as number },
+    seedPolicy: {
+      mode: seedPolicyRaw.mode as SweepSeedMode,
+      baseSeed: seedPolicyRaw.baseSeed as number,
+      ...(typeof replicateRaw === 'number' ? { replicateCount: replicateRaw } : {}),
+    },
     metrics: metadata.metrics.map((item) => ({ ...item })),
     points: normalizedPoints,
     sensitivity,
@@ -2010,6 +2702,105 @@ export function sweepInterpretation(record: SweepRecord): readonly string[] {
   }
   lines.push(
     `Only ${record.sweepParameter.displayName} was varied; all other parameters stayed at their fixed values. The results describe this implemented ${record.modelId} model on the chosen grid and are not measurements or biological laws.`,
+  );
+  const replicateCount = record.seedParameterKey ? Math.max(1, record.seedPolicy.replicateCount ?? 1) : 1;
+  if (record.seedParameterKey === null) {
+    lines.push(
+      'This model is deterministic for the swept configuration: repeated runs at the same configuration are identical and are not treated as independent samples. No multi-seed statistics are reported.',
+    );
+  } else if (replicateCount > 1) {
+    lines.push(
+      `Each point was simulated with ${replicateCount} independent seeds derived deterministically from the seed policy (${record.seedPolicy.mode}, base ${record.seedPolicy.baseSeed}). Point metrics are means over completed replicates; uncertainty bands are descriptive 95% t-intervals for the mean of those simulated runs, not biological or population confidence intervals.`,
+    );
+    if (replicateCount < 3) {
+      lines.push(
+        `Only ${replicateCount} seed replicates per point were run, so interval estimates are based on very few runs and should be treated as unstable.`,
+      );
+    }
+  } else {
+    lines.push(
+      'Each point was simulated with one seed per point under the declared seed policy; no replicate-based uncertainty interval is available for this sweep.',
+    );
+  }
+  if (record.range.pointCount < 5) {
+    lines.push(
+      `Only ${record.range.pointCount} parameter values were sampled, which limits assessment of curvature, thresholds, and nonlinearity.`,
+    );
+  }
+  const supportedSpan = record.sweepParameter.max - record.sweepParameter.min;
+  if (supportedSpan > 0) {
+    const fraction = (record.range.max - record.range.min) / supportedSpan;
+    if (fraction < 0.2) {
+      lines.push(
+        `The sampled range covers about ${Math.round(fraction * 100)}% of the supported parameter range (${record.sweepParameter.min} to ${record.sweepParameter.max} ${record.sweepParameter.unit}). Interpretations are local to this narrow range.`,
+      );
+    }
+  }
+  for (const metric of record.metrics) {
+    const finitePoints = completed
+      .filter((point) => {
+        const value = point.metrics[metric.id] ?? null;
+        return typeof value === 'number' && Number.isFinite(value);
+      })
+      .sort((a, b) => a.index - b.index);
+    if (finitePoints.length === 0) {
+      lines.push(`No completed point produced a finite ${metric.label} value; no sensitivity or shape statement is made for this metric.`);
+      continue;
+    }
+    if (finitePoints.length < 2) {
+      lines.push(`Only one completed point has a finite ${metric.label} value; the sample is insufficient to describe a response shape for this metric.`);
+      continue;
+    }
+    const values = finitePoints.map((point) => point.metrics[metric.id] as number);
+    const deltas: number[] = [];
+    for (let index = 0; index < values.length - 1; index += 1) {
+      deltas.push((values[index + 1] as number) - (values[index] as number));
+    }
+    const tolerance = 1e-12 * Math.max(1, ...values.map((value) => Math.abs(value)));
+    const nonZeroDeltas = deltas.filter((delta) => Math.abs(delta) > tolerance);
+    let shape: string;
+    if (nonZeroDeltas.length === 0) {
+      shape = `shows no change across the completed points`;
+    } else {
+      const hasIncrease = nonZeroDeltas.some((delta) => delta > 0);
+      const hasDecrease = nonZeroDeltas.some((delta) => delta < 0);
+      if (hasIncrease && hasDecrease) {
+        shape = `is non-monotonic over the sampled points (the direction of change reverses)`;
+      } else if (hasIncrease) {
+        shape = `appears monotonic (non-decreasing) over the sampled points`;
+      } else {
+        shape = `appears monotonic (non-increasing) over the sampled points`;
+      }
+    }
+    lines.push(`${metric.label} ${shape}.`);
+    if (finitePoints.length < 3) {
+      lines.push(`At least three completed points are needed to comment on curvature or nonlinearity for ${metric.label}.`);
+    } else {
+      const slopes: number[] = [];
+      for (let index = 0; index < finitePoints.length - 1; index += 1) {
+        const left = finitePoints[index] as SweepPointResult;
+        const right = finitePoints[index + 1] as SweepPointResult;
+        const deltaParameter = right.parameterValue - left.parameterValue;
+        if (deltaParameter === 0) continue;
+        const deltaMetric = (right.metrics[metric.id] as number) - (left.metrics[metric.id] as number);
+        slopes.push(Math.abs(deltaMetric / deltaParameter));
+      }
+      const positiveSlopes = slopes.filter((slope) => slope > 0);
+      if (positiveSlopes.length >= 2) {
+        const maxSlope = Math.max(...positiveSlopes);
+        const minSlope = Math.min(...positiveSlopes);
+        if (maxSlope > 2 * minSlope) {
+          lines.push(`The absolute slope of ${metric.label} varies by more than a factor of two across intervals, consistent with a nonlinear response over the sampled range.`);
+        } else {
+          lines.push(`The absolute slope of ${metric.label} stays within a factor of two across intervals on this grid; no strong nonlinearity is detected.`);
+        }
+      } else if (positiveSlopes.length === 1) {
+        lines.push(`Only one interval of ${metric.label} changes; curvature is not resolved by this grid.`);
+      }
+    }
+  }
+  lines.push(
+    'A one-parameter sweep cannot estimate interactions between parameters; use the two-parameter grid sweep in Parameter Lab to examine possible interactions. These shape statements are descriptive features of the implemented simulation on the sampled grid, not causal biological claims.',
   );
   for (const note of record.sweepParameter.interpretationNotes) lines.push(note);
   return lines;

@@ -1,6 +1,9 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { SignalLab } from '@/laboratories/waves/SignalLab';
+import { defaultSignalLabConfig } from '@/engine/signals/waves/signalLab';
+import { exportSignalLabJson } from '@/engine/signals/waves/signalLabExport';
+import { useResearchPackageStore } from '@/stores/researchPackageStore';
 
 function renderSignalLab() {
   return render(<SignalLab />);
@@ -241,4 +244,83 @@ describe('Signal Lab integration', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Restore defaults' }));
     expect(run()).toBeEnabled();
   });
+
+  it('captures channel metadata, computes cross-correlations, validates imported JSON, and saves a research package', async () => {
+    useResearchPackageStore.setState({ packages: [] });
+    try {
+      renderSignalLab();
+      expect(screen.queryByTestId('signal-lab-cross-correlation-table')).toBeNull();
+
+      // Per-channel metadata is accepted and shown in the computed results.
+      fireEvent.change(screen.getByTestId('signal-lab-channel-1-metadata'), {
+        target: { value: 'Synthetic proxy A · no clinical meaning' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Add channel' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Run analysis' }));
+      const results = await screen.findByTestId('signal-lab-results');
+      expect(results).toHaveTextContent('Synthetic proxy A · no clinical meaning');
+      expect(screen.getByTestId('signal-lab-wave-channel-3')).toBeInTheDocument();
+
+      // Cross-correlation table: three unordered channel pairs plus the header row.
+      const xcorr = screen.getByTestId('signal-lab-cross-correlation-table');
+      expect(within(xcorr).getAllByRole('row')).toHaveLength(1 + 3);
+      expect(xcorr).toHaveTextContent('Channel pair (A → B)');
+      expect(xcorr).toHaveTextContent('Best lag (samples)');
+      expect(results).toHaveTextContent(/positive lag means channel B follows channel A/i);
+
+      // Export controls are available with a current result.
+      expect(screen.getByTestId('signal-export-json')).toBeEnabled();
+      expect(screen.getByTestId('signal-export-csv')).toBeEnabled();
+
+      // Importing a valid configuration file replaces the form and clears displayed results.
+      const baseConfig = defaultSignalLabConfig();
+      const importedConfig = {
+        ...baseConfig,
+        channels: [
+          { ...baseConfig.channels[0]!, metadata: 'Imported proxy channel' },
+          ...baseConfig.channels.slice(1),
+        ],
+      };
+      const importText = exportSignalLabJson(importedConfig);
+      const file = new File([importText], 'signal.json', { type: 'application/json' });
+      Object.defineProperty(file, 'text', { value: () => Promise.resolve(importText) });
+      fireEvent.change(screen.getByTestId('signal-import-file'), { target: { files: [file] } });
+      await waitFor(() =>
+        expect(screen.getByTestId('signal-lab-status')).toHaveTextContent(
+          'Imported a Signal Lab JSON configuration',
+        ),
+      );
+      expect((screen.getByTestId('signal-lab-channel-1-metadata') as HTMLInputElement).value).toBe(
+        'Imported proxy channel',
+      );
+      expect(screen.queryByTestId('signal-lab-results')).toBeNull();
+      expect(screen.getByTestId('signal-lab-empty')).toBeInTheDocument();
+
+      // A malformed import is rejected and keeps the current configuration.
+      const badText = '{"format":"wrong"}';
+      const bad = new File([badText], 'bad.json', { type: 'application/json' });
+      Object.defineProperty(bad, 'text', { value: () => Promise.resolve(badText) });
+      fireEvent.change(screen.getByTestId('signal-import-file'), { target: { files: [bad] } });
+      expect(await screen.findByTestId('signal-lab-transfer-errors')).toHaveTextContent(
+        'Not a NEUROVERSE Signal Lab export',
+      );
+      expect((screen.getByTestId('signal-lab-channel-1-metadata') as HTMLInputElement).value).toBe(
+        'Imported proxy channel',
+      );
+
+      // Saving a research package explicitly runs the generator and stores an original package.
+      fireEvent.change(screen.getByTestId('signal-package-title'), { target: { value: 'Signal package' } });
+      fireEvent.click(screen.getByTestId('signal-save-package'));
+      await waitFor(() => expect(useResearchPackageStore.getState().packages).toHaveLength(1));
+      const pkg = useResearchPackageStore.getState().packages[0]!;
+      expect(pkg.subject.kind).toBe('signal-lab');
+      expect(pkg.title).toBe('Signal package');
+      expect(pkg.provenance.origin).toBe('original');
+      expect(pkg.subject.kind === 'signal-lab' ? pkg.subject.output.summary.channels.length : 0).toBe(2);
+      expect(screen.getByTestId('signal-lab-status')).toHaveTextContent(/Saved research package/);
+      expect(screen.getByTestId('signal-lab-status')).toHaveTextContent(/explicitly ran the generator/);
+    } finally {
+      useResearchPackageStore.setState({ packages: [] });
+    }
+  }, 20000);
 });

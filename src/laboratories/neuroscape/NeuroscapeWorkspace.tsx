@@ -13,8 +13,13 @@ import {
   BRAIN_REGION_GROUP_LABELS,
   BRAIN_REGIONS,
   BRAIN_SCHEMATIC_NOTE,
+  BRAIN_STRUCTURE_CLASS_BY_ID,
+  BRAIN_STRUCTURE_CLASS_LABELS,
+  auditBrainAtlas,
   connectionsForRegion,
   filterBrainRegions,
+  regionCoordinateSummary,
+  regionHemisphereLabel,
   type BrainConnection,
   type BrainConnectionType,
   type BrainRegionGroup,
@@ -123,6 +128,10 @@ function ThreeDFallback({ message, selectedRegionId }: { readonly message: strin
         >
           <p className="label-mono text-muted">Accessible atlas summary · current selection</p>
           <p className="mt-1.5 font-medium text-ink">{region.name}</p>
+          <p data-testid="ns-fallback-structure" className="mt-0.5 text-[11px] text-muted">
+            {BRAIN_STRUCTURE_CLASS_LABELS[BRAIN_STRUCTURE_CLASS_BY_ID[selectedRegionId]]} ·{' '}
+            {regionHemisphereLabel(region)}
+          </p>
           <dl className="mt-2 space-y-1.5">
             <div>
               <dt className="inline font-mono text-[10.5px] uppercase tracking-[0.08em] text-muted">Outgoing ({groups.outgoing.length}): </dt>
@@ -156,8 +165,12 @@ export function NeuroscapeWorkspace() {
   const [query, setQuery] = useState('');
   const [groupFilter, setGroupFilter] = useState<GroupFilter>('all');
   const webglAvailable = useMemo(() => supportsWebGL(), []);
+  const atlasAudit = useMemo(() => auditBrainAtlas(), []);
 
   const region = BRAIN_REGION_BY_ID[selectedRegionId];
+  const regionStructureClass = BRAIN_STRUCTURE_CLASS_BY_ID[selectedRegionId];
+  const regionStructureLabel = BRAIN_STRUCTURE_CLASS_LABELS[regionStructureClass];
+  const regionCoordinates = useMemo(() => regionCoordinateSummary(BRAIN_REGION_BY_ID[selectedRegionId]), [selectedRegionId]);
   const activePath = activePathId ? BRAIN_GUIDED_PATHS.find((path) => path.id === activePathId) ?? null : null;
   const filteredRegions = useMemo(() => filterBrainRegions(query, groupFilter), [query, groupFilter]);
   const regionConnections = useMemo(() => connectionsForRegion(selectedRegionId), [selectedRegionId]);
@@ -285,6 +298,12 @@ export function NeuroscapeWorkspace() {
     } else if (event.key === 'ArrowLeft') {
       event.preventDefault();
       goToTourStep(activePath.id, safeTourStepIndex - 1);
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      goToTourStep(activePath.id, 0);
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      goToTourStep(activePath.id, tourSteps.length - 1);
     }
   };
 
@@ -364,7 +383,7 @@ export function NeuroscapeWorkspace() {
                 <span className="text-orange-text">01</span>
                 <span>3D schematic</span>
               </h2>
-              <span className="font-mono text-[10.5px] text-muted">Left and right hemispheres shown · click a region</span>
+              <span className="font-mono text-[10.5px] text-muted">Left and right hemispheres shown · hover or click a region</span>
             </div>
             <figure className="overflow-hidden rounded-sm border border-line bg-raised">
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-b border-line px-4 py-2.5 sm:px-5">
@@ -512,6 +531,9 @@ export function NeuroscapeWorkspace() {
                     <div
                       role="group"
                       aria-label="Guided tour step navigation"
+                      aria-describedby="ns-tour-keyboard-hint"
+                      data-testid="ns-tour-controls"
+                      tabIndex={0}
                       onKeyDown={handleTourKeyDown}
                       className="mt-3 flex flex-wrap items-center gap-2"
                     >
@@ -533,7 +555,9 @@ export function NeuroscapeWorkspace() {
                       >
                         Next step
                       </Button>
-                      <span className="font-mono text-[10px] text-muted">Arrow keys move between steps when a tour button has focus</span>
+                      <span id="ns-tour-keyboard-hint" className="font-mono text-[10px] text-muted">
+                        Focus this group, then use Left, Right, Home, or End to move between steps
+                      </span>
                     </div>
                   </div>
                 ) : null}
@@ -829,7 +853,8 @@ export function NeuroscapeWorkspace() {
                           <span className="min-w-0">
                             <span className="block font-medium leading-tight text-ink">{candidate.name}</span>
                             <span className="mt-0.5 block text-[10.5px] leading-tight text-muted">
-                              {BRAIN_REGION_GROUP_LABELS[candidate.group]} · {candidate.bilateral ? 'bilateral' : 'midline'}
+                              {BRAIN_REGION_GROUP_LABELS[candidate.group]} · {candidate.bilateral ? 'bilateral' : 'midline'} ·{' '}
+                              {BRAIN_STRUCTURE_CLASS_LABELS[BRAIN_STRUCTURE_CLASS_BY_ID[candidate.id]]}
                             </span>
                           </span>
                           {selected ? (
@@ -858,12 +883,44 @@ export function NeuroscapeWorkspace() {
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone="neutral">{BRAIN_REGION_GROUP_LABELS[region.group]}</Badge>
                   <Badge tone="neutral">{region.bilateral ? 'Bilateral representation' : 'Midline representation'}</Badge>
+                  <Badge tone="neutral">
+                    <span data-testid="ns-region-structure-badge">{regionStructureLabel}</span>
+                  </Badge>
                 </div>
                 <h3 data-testid="ns-region-name" className="mt-2 font-display text-3xl leading-none text-ink">
                   {region.name}
                 </h3>
               </div>
               <div className="space-y-4 px-4 py-4 text-sm">
+                <div
+                  data-testid="ns-region-structure"
+                  className="rounded-sm border border-line bg-paper px-3 py-2.5"
+                >
+                  <h4 className="label-mono text-orange-text">Schematic structure &amp; display coordinates</h4>
+                  <dl className="mt-1.5 grid gap-x-4 gap-y-1 text-xs sm:grid-cols-2">
+                    <div>
+                      <dt className="inline text-muted">Structure class: </dt>
+                      <dd className="inline text-ink-soft">{regionStructureLabel}</dd>
+                    </div>
+                    <div>
+                      <dt className="inline text-muted">Hemispheres: </dt>
+                      <dd className="inline text-ink-soft">{regionHemisphereLabel(region)}</dd>
+                    </div>
+                    <div>
+                      <dt className="inline text-muted">Mean display centre (x, y, z): </dt>
+                      <dd className="inline font-mono text-ink-soft">
+                        {regionCoordinates.centroid.map((value) => value.toFixed(2)).join(', ')}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="inline text-muted">Display shapes: </dt>
+                      <dd className="inline text-ink-soft">{regionCoordinates.shapeCount}</dd>
+                    </div>
+                  </dl>
+                  <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+                    Schematic display units, not millimetres and not MNI or Talairach coordinates.
+                  </p>
+                </div>
                 <div>
                   <h4 className="label-mono text-orange-text">Anatomical location</h4>
                   <p className="mt-1.5 leading-relaxed text-ink-soft">{region.location}</p>
@@ -1051,7 +1108,7 @@ export function NeuroscapeWorkspace() {
                   'The outer brain is a procedural folded cortical shell with two hemispheres, four lobe labels, a shaped cerebellum, and a tapered brainstem. Four regions are mapped to cortical lobes on the shell; the other six use coarse display volumes from the anatomy registry (nine regions are bilateral and the brainstem is midline). Centres, radii, and lobe boundaries are display parameters chosen to make the schematic readable, not stereotaxic coordinates or measurements.',
                   'The cortical shell is solid by default. It becomes translucent when a deep region, a deep connection, or a guided path involving a deep structure is selected so that internal shapes and connection tubes can be inspected. This is a viewing aid, not an anatomical cutaway through a real brain.',
                   'Region descriptions, connection descriptions, and guided paths were written from standard neuroscience textbooks and the primary literature listed in the reference registry. Reference metadata and DOIs were checked against publisher and DOI records. Descriptions emphasise broad associations, distributed networks, and the limits of simple localisation.',
-                  'NEUROSCAPE uses the same Three.js and React Three Fiber infrastructure as the neuron preview in NEUROGENESIS. The 3D viewer is loaded lazily, renders only on demand, disposes its geometry on unmount or when highlighted edges change, and has no continuous animation. A non-3D region navigator provides full access to every region, connection, and guided path.',
+                  'NEUROSCAPE uses the same Three.js and React Three Fiber infrastructure as the neuron preview in NEUROGENESIS. The 3D viewer is loaded lazily, renders only on demand, disposes its geometry on unmount or when highlighted edges change, and has no continuous animation. Hovering a shape shows its region name, structure class, and hemisphere; keyboard and non-3D access use the region navigator.',
                 ].map((note) => (
                   <li key={note} className="border-l-2 border-line-strong pl-3 text-sm leading-relaxed text-ink-soft">
                     {note}
@@ -1068,6 +1125,79 @@ export function NeuroscapeWorkspace() {
                   surgery, or any clinical decision. Functions are described as broad associations, not as
                   single-purpose centres. Every region and connection involves many other structures that
                   are not shown.
+                </p>
+              </div>
+
+              <div
+                data-testid="ns-atlas-audit"
+                className="mt-7 rounded-sm border border-line bg-paper px-3.5 py-3"
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                  <h3 className="label-mono text-muted">Atlas consistency check</h3>
+                  <span
+                    data-testid="ns-audit-status"
+                    className={cn(
+                      'font-mono text-[10px] uppercase tracking-[0.08em]',
+                      atlasAudit.ok ? 'text-jade-text' : 'text-orange-text',
+                    )}
+                  >
+                    {atlasAudit.ok
+                      ? 'No internal issues found'
+                      : `${atlasAudit.issues.length} internal issue${atlasAudit.issues.length === 1 ? '' : 's'} found`}
+                  </span>
+                </div>
+                <dl
+                  data-testid="ns-audit-counts"
+                  className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-ink-soft sm:grid-cols-3"
+                >
+                  {[
+                    ['Regions', atlasAudit.counts.regions],
+                    ['Cortical lobes', atlasAudit.counts.corticalLobes],
+                    ['Cerebellum', atlasAudit.counts.cerebellum],
+                    ['Brainstem', atlasAudit.counts.brainstem],
+                    ['Deep structures', atlasAudit.counts.deepStructures],
+                    ['Bilateral', atlasAudit.counts.bilateral],
+                    ['Midline', atlasAudit.counts.midline],
+                    ['Connections', atlasAudit.counts.connections],
+                    ['Anatomical', atlasAudit.counts.anatomical],
+                    ['Educational pathways', atlasAudit.counts.educationalPathways],
+                    ['Functional associations', atlasAudit.counts.functionalAssociations],
+                    ['Guided paths', atlasAudit.counts.guidedPaths],
+                  ].map(([label, value]) => (
+                    <div key={String(label)}>
+                      <dt className="inline text-muted">{label}: </dt>
+                      <dd className="inline">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {atlasAudit.issues.length > 0 ? (
+                  <ul
+                    data-testid="ns-audit-issues"
+                    className="mt-2 list-disc space-y-1 pl-4 text-[11px] leading-relaxed text-orange-text"
+                  >
+                    {atlasAudit.issues.map((issue) => (
+                      <li key={issue}>{issue}</li>
+                    ))}
+                  </ul>
+                ) : null}
+                <details className="mt-2">
+                  <summary className="cursor-pointer text-[11px] font-medium text-ink-soft">
+                    Scope and cautions ({atlasAudit.cautions.length})
+                  </summary>
+                  <ul
+                    data-testid="ns-audit-cautions"
+                    className="mt-1.5 list-disc space-y-1 pl-4 text-[11px] leading-relaxed text-muted"
+                  >
+                    {atlasAudit.cautions.map((caution) => (
+                      <li key={caution}>{caution}</li>
+                    ))}
+                  </ul>
+                </details>
+                <p className="mt-2 text-[11px] leading-relaxed text-muted">
+                  This check verifies internal consistency of the curated schematic data only: unique
+                  IDs, complete metadata, mirrored bilateral shapes, finite in-bounds display
+                  coordinates, valid connection endpoints, and valid guided-path references. It does
+                  not check anatomy against a stereotaxic atlas, scan, or connectome.
                 </p>
               </div>
 

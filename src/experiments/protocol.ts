@@ -13,6 +13,7 @@ import type {
   ValidationResult,
 } from '@/engine/core';
 import { validationIssue, validationResult } from '@/engine/core';
+import { markdownTable } from '@/utils/markdownTable';
 import {
   clonedDefaultParameters,
   getExperimentAdapter,
@@ -348,11 +349,10 @@ export function protocolToMarkdown(protocol: ExperimentProtocol): string {
   lines.push('');
   lines.push('### Parameter ranges');
   lines.push('');
-  lines.push('| Parameter | Key | Declared range | Unit |');
-  lines.push('| --- | --- | --- | --- |');
-  for (const item of protocol.parameterRanges) {
-    lines.push(`| ${item.label} | ${item.key} | ${item.min}–${item.max} | ${item.unit || '—'} |`);
-  }
+  lines.push(markdownTable(
+    ['Parameter', 'Key', 'Declared range', 'Unit'],
+    protocol.parameterRanges.map((item) => [item.label, item.key, `${item.min}–${item.max}`, item.unit || '—']),
+  ));
   lines.push('');
   lines.push('## Planned analysis');
   lines.push('');

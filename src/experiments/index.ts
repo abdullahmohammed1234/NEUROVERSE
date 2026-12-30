@@ -4,6 +4,8 @@ export * from './importExport';
 export * from './compare';
 export * from './report';
 export * from './sweep';
+export * from './twoParameterSweep';
 export * from './sweepCompare';
 export * from './protocol';
 export * from './reportStudio';
+export * from './researchPackage';

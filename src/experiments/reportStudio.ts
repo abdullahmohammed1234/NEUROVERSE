@@ -8,6 +8,7 @@
  */
 import { APP_VERSION } from '@/config/app';
 import { ENGINE_SPEC_VERSION } from '@/engine/core';
+import { markdownTable } from '@/utils/markdownTable';
 import { getExperimentAdapter } from './catalog';
 import { compareExperiments, type ComparisonResult } from './compare';
 import { buildExperimentReport, originLabel, statusLabel, type ExperimentReport } from './report';
@@ -82,33 +83,37 @@ function appendComparison(lines: string[], a: ExperimentRecord, b: ExperimentRec
   lines.push('');
   if (comparison.differingConfig.length === 0) lines.push('No configuration differences were found.');
   else {
-    lines.push('| Field | A | B |');
-    lines.push('| --- | --- | --- |');
-    for (const item of comparison.differingConfig) lines.push(`| ${item.label} | ${item.a} | ${item.b} |`);
+    lines.push(markdownTable(
+      ['Field', 'A', 'B'],
+      comparison.differingConfig.map((item) => [item.label, item.a, item.b]),
+    ));
   }
   lines.push('');
   lines.push('### Actual stored metrics (A and B)');
   lines.push('');
-  lines.push('| Metric | A | B |');
-  lines.push('| --- | --- | --- |');
-  for (const item of comparison.metricRows) lines.push(`| ${item.label} | ${item.a} | ${item.b} |`);
+  lines.push(markdownTable(
+    ['Metric', 'A', 'B'],
+    comparison.metricRows.map((item) => [item.label, item.a, item.b]),
+  ));
   lines.push('');
   lines.push('### Derived numeric deltas (B − A)');
   lines.push('');
   if (comparison.metricDeltas.length === 0) lines.push('No shared finite numeric summary fields were available.');
   else {
-    lines.push('| Summary field | B − A (derived) |');
-    lines.push('| --- | --- |');
-    for (const item of comparison.metricDeltas) lines.push(`| ${item.label} | ${item.delta} |`);
+    lines.push(markdownTable(
+      ['Summary field', 'B − A (derived)'],
+      comparison.metricDeltas.map((item) => [item.label, item.delta]),
+    ));
   }
   lines.push('');
   lines.push('### Stored series differences (derived from compact stored points)');
   lines.push('');
   if (comparison.seriesRows.length === 0) lines.push('No matching stored chart series were available for comparison.');
   else {
-    lines.push('| Series | A | B | Difference |');
-    lines.push('| --- | --- | --- | --- |');
-    for (const item of comparison.seriesRows) lines.push(`| ${item.label} | ${item.aDescription} | ${item.bDescription} | ${item.difference} |`);
+    lines.push(markdownTable(
+      ['Series', 'A', 'B', 'Difference'],
+      comparison.seriesRows.map((item) => [item.label, item.aDescription, item.bDescription, item.difference]),
+    ));
   }
   lines.push('');
 }
@@ -127,11 +132,17 @@ function appendSweeps(lines: string[], record: ExperimentRecord, sweeps: readonl
     lines.push(`- Origin: ${sweep.origin}. Executed: ${sweep.execution.startedAt} to ${sweep.execution.completedAt} under app ${sweep.execution.appVersion} / engine spec ${sweep.execution.engineVersion}.`);
     lines.push(`- Completed points: ${sweep.points.filter((point) => point.status === 'completed').length}; failed points: ${sweep.points.filter((point) => point.status === 'failed').length}.`);
     lines.push('');
-    lines.push('| Index | Parameter value | Seed applied | Seed used | Status | Metrics (derived JSON view) |');
-    lines.push('| --- | --- | --- | --- | --- | --- |');
-    for (const point of sweep.points) {
-      lines.push(`| ${point.index + 1} | ${point.parameterValue} | ${point.seedApplied} | ${point.seedUsed ?? 'not used'} | ${point.status} | ${JSON.stringify(point.metrics)} |`);
-    }
+    lines.push(markdownTable(
+      ['Index', 'Parameter value', 'Seed applied', 'Seed used', 'Status', 'Metrics (derived JSON view)'],
+      sweep.points.map((point) => [
+        point.index + 1,
+        point.parameterValue,
+        point.seedApplied,
+        point.seedUsed ?? 'not used',
+        point.status,
+        JSON.stringify(point.metrics),
+      ]),
+    ));
     lines.push('');
   }
   void record;
@@ -151,11 +162,16 @@ function appendSweepComparison(lines: string[], result: SweepComparisonResult): 
     return;
   }
   lines.push('');
-  lines.push('| Metric | A range | B range | Maximum |B − A| | Mean |B − A| |');
-  lines.push('| --- | --- | --- | --- | --- |');
-  for (const item of result.metricSummaries) {
-    lines.push(`| ${item.label} (${item.unit}) | ${item.aRange} | ${item.bRange} | ${item.maxAbsoluteDelta} | ${item.meanAbsoluteDelta} |`);
-  }
+  lines.push(markdownTable(
+    ['Metric', 'A range', 'B range', 'Maximum |B − A|', 'Mean |B − A|'],
+    result.metricSummaries.map((item) => [
+      `${item.label} (${item.unit})`,
+      item.aRange,
+      item.bRange,
+      item.maxAbsoluteDelta,
+      item.meanAbsoluteDelta,
+    ]),
+  ));
   lines.push('');
   lines.push(result.metricSummaries.map((item) => `- ${item.label}: ${item.note}`).join('\n'));
   lines.push('');

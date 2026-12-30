@@ -4,6 +4,7 @@ import { afterEach, beforeEach } from 'vitest';
 import { useExperimentHistoryStore } from '@/stores/experimentHistoryStore';
 import { usePreferencesStore } from '@/stores/preferencesStore';
 import { useWorkspaceStore } from '@/stores/workspaceStore';
+import { resetStorageStatus } from '@/stores/storageStatus';
 import { installBrowserMocks, resetMediaQueries } from './support/browserMocks';
 
 installBrowserMocks();
@@ -13,6 +14,7 @@ configure({ asyncUtilTimeout: 5000 });
 
 beforeEach(() => {
   resetMediaQueries();
+  resetStorageStatus();
   usePreferencesStore.setState({ theme: 'system' });
   useWorkspaceStore.setState({ previewFigure: 'neuron' });
   useExperimentHistoryStore.setState({ entries: [], comparedIds: [] });

@@ -317,4 +317,89 @@ describe('NEUROSCAPE workspace', () => {
       expect(parsed.state?.entries ?? []).toHaveLength(0);
     }
   });
+
+  it('distinguishes structure classes, shows display-coordinate caveats, explains the atlas audit, and supports keyboard tour navigation', async () => {
+    await openNeuroscape();
+
+    // The non-3D fallback names the structure class and hemisphere representation.
+    expect(screen.getByTestId('ns-fallback-structure')).toHaveTextContent(
+      'Cortical lobe · Left and right hemispheres',
+    );
+
+    // Region detail badges and structure block for the default selection (frontal lobe).
+    expect(screen.getByTestId('ns-region-structure-badge')).toHaveTextContent('Cortical lobe');
+    const frontalStructure = screen.getByTestId('ns-region-structure');
+    expect(frontalStructure).toHaveTextContent('Structure class: Cortical lobe');
+    expect(frontalStructure).toHaveTextContent('Hemispheres: Left and right hemispheres');
+    expect(frontalStructure).toHaveTextContent('Mean display centre (x, y, z):');
+    expect(frontalStructure).toHaveTextContent('Display shapes: 2');
+    expect(frontalStructure).toHaveTextContent(
+      /Schematic display units, not millimetres and not MNI or Talairach coordinates/,
+    );
+
+    // The navigator subtext states the structure class for each region.
+    expect(screen.getByTestId('ns-region-option-frontal')).toHaveTextContent('Cortical lobe');
+    expect(screen.getByTestId('ns-region-option-hippocampus')).toHaveTextContent('Deep structure');
+    expect(screen.getByTestId('ns-region-option-cerebellum')).toHaveTextContent('Cerebellum');
+
+    // Deep structure selection updates the badge, hemisphere wording, and fallback summary.
+    fireEvent.click(screen.getByTestId('ns-region-option-hippocampus'));
+    expect(screen.getByTestId('ns-region-structure-badge')).toHaveTextContent('Deep structure');
+    expect(screen.getByTestId('ns-region-structure')).toHaveTextContent('Hemispheres: Left and right hemispheres');
+    expect(screen.getByTestId('ns-fallback-structure')).toHaveTextContent(
+      'Deep structure · Left and right hemispheres',
+    );
+
+    // Midline brainstem.
+    fireEvent.click(screen.getByTestId('ns-region-option-brainstem'));
+    expect(screen.getByTestId('ns-region-structure-badge')).toHaveTextContent('Brainstem');
+    expect(screen.getByTestId('ns-region-structure')).toHaveTextContent('Hemispheres: Midline only');
+    expect(screen.getByTestId('ns-region-structure')).toHaveTextContent('Display shapes: 1');
+    expect(screen.getByTestId('ns-fallback-structure')).toHaveTextContent('Brainstem · Midline only');
+
+    // Atlas consistency panel reports the curated counts and states scope limits.
+    const audit = screen.getByTestId('ns-atlas-audit');
+    expect(screen.getByTestId('ns-audit-status')).toHaveTextContent('No internal issues found');
+    const auditCounts = within(audit).getByTestId('ns-audit-counts');
+    expect(auditCounts).toHaveTextContent('Regions: 10');
+    expect(auditCounts).toHaveTextContent('Cortical lobes: 4');
+    expect(auditCounts).toHaveTextContent('Deep structures: 4');
+    expect(auditCounts).toHaveTextContent('Connections: 18');
+    expect(auditCounts).toHaveTextContent('Anatomical: 14');
+    expect(auditCounts).toHaveTextContent('Educational pathways: 3');
+    expect(auditCounts).toHaveTextContent('Functional associations: 1');
+    expect(auditCounts).toHaveTextContent('Guided paths: 5');
+    expect(audit).toHaveTextContent(/does not check anatomy against a stereotaxic atlas, scan, or connectome/);
+    expect(within(audit).queryByTestId('ns-audit-issues')).toBeNull();
+    // Cautions are available in a disclosure and include the coordinate caveat.
+    fireEvent.click(within(audit).getByText(/Scope and cautions/));
+    expect(within(audit).getByTestId('ns-audit-cautions')).toHaveTextContent(/not stereotaxic coordinates/);
+    expect(within(audit).getByTestId('ns-audit-cautions')).toHaveTextContent(
+      /not millimetres, not MNI or Talairach space/,
+    );
+
+    // Guided tour: the step group is focusable, described by its hint, and supports Home / End / arrow keys.
+    fireEvent.click(screen.getByTestId('ns-path-option-basal-ganglia-loop'));
+    const controls = screen.getByTestId('ns-tour-controls');
+    expect(controls).toHaveAttribute('tabindex', '0');
+    expect(controls).toHaveAttribute('aria-describedby', 'ns-tour-keyboard-hint');
+    expect(document.getElementById('ns-tour-keyboard-hint')).toHaveTextContent(/Home, or End/);
+    const stepText = () => screen.getByTestId('ns-tour-step').textContent;
+    const initial = stepText();
+    expect(initial).toBe(BRAIN_REGION_BY_ID.frontal.name);
+
+    fireEvent.keyDown(controls, { key: 'End' });
+    expect(screen.getByTestId('ns-tour-prev')).not.toBeDisabled();
+    expect(screen.getByTestId('ns-tour-next')).toBeDisabled();
+    const lastStep = stepText();
+    expect(lastStep).not.toBe(initial);
+
+    fireEvent.keyDown(controls, { key: 'ArrowLeft' });
+    expect(stepText()).not.toBe(lastStep);
+    expect(screen.getByTestId('ns-tour-next')).not.toBeDisabled();
+
+    fireEvent.keyDown(controls, { key: 'Home' });
+    expect(stepText()).toBe(initial);
+    expect(screen.getByTestId('ns-tour-prev')).toBeDisabled();
+  });
 });

@@ -2,6 +2,10 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import {
+  loadedLaboratories,
+  requestedThreeDimensionalAssets,
+} from './support/lazyLoading';
 
 function collectConsoleErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -551,37 +555,16 @@ test.describe('NEUROVERSE M5 · NEUROGUIDE', () => {
     await referenceSearch.fill('');
 
     // Chunk isolation: NEUROGUIDE loads only its own workspace, guide data, and registries.
-    const guideSources = requested.filter((url) => url.includes('/src/'));
-    expect(
-      guideSources.some((url) => url.includes('/src/laboratories/neuroguide/NeuroguideWorkspace.tsx')),
-    ).toBe(true);
-    expect(
-      guideSources.filter((url) =>
-        /\/src\/laboratories\/(neurogenesis|memora|neurosynth|cognition|waves|neuropath|neuroscape|neurochem|discovery)\//.test(
-          url,
-        ),
-      ),
-    ).toEqual([]);
-    expect(requested.some((url) => /three/i.test(url))).toBe(false);
-    expect(guideSources.filter((url) => /BrainViewer3D|NeuronSpatialView/.test(url))).toEqual([]);
+    // Logical IDs make this check work with Vite development URLs and hashed production chunks.
+    expect(loadedLaboratories(requested)).toEqual(['neuroguide']);
+    expect(requestedThreeDimensionalAssets(requested)).toBe(false);
 
     // DISCOVERY loads only its own workspace, the experiment layer, and engine modules — no lab workspace or 3D chunk.
     requested.length = 0;
     await page.goto('/labs/discovery');
     await expect(main.getByRole('heading', { level: 1, name: 'Experiment Studio' })).toBeVisible();
-    const discoverySources = requested.filter((url) => url.includes('/src/'));
-    expect(
-      discoverySources.some((url) => url.includes('/src/laboratories/discovery/DiscoveryWorkspace.tsx')),
-    ).toBe(true);
-    expect(
-      discoverySources.filter((url) =>
-        /\/src\/laboratories\/(neurogenesis|memora|neurosynth|cognition|waves|neuropath|neuroscape|neurochem|neuroguide)\//.test(
-          url,
-        ),
-      ),
-    ).toEqual([]);
-    expect(discoverySources.filter((url) => /BrainViewer3D|NeuronSpatialView/.test(url))).toEqual([]);
-    expect(requested.some((url) => /three/i.test(url))).toBe(false);
+    expect(loadedLaboratories(requested)).toEqual(['discovery']);
+    expect(requestedThreeDimensionalAssets(requested)).toBe(false);
     expect(errors).toEqual([]);
   });
 

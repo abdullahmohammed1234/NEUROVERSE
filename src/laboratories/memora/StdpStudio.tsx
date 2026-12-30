@@ -589,7 +589,7 @@ export function StdpStudio() {
                     {metric.value}
                     {metric.unit ? <span className="text-xs text-muted">{metric.unit}</span> : null}
                   </dd>
-                  <p className="mt-1.5 text-[11px] leading-snug text-muted">{metric.note}</p>
+                  <dd className="mt-1.5 text-[11px] leading-snug text-muted">{metric.note}</dd>
                 </div>
               ))}
             </dl>

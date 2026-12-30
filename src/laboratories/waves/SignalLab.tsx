@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { FigureFrame } from '@/components/ui/FigureFrame';
@@ -16,6 +16,7 @@ import {
   SIGNAL_LAB_CHANNEL_MIN,
   SIGNAL_LAB_COMPONENTS_MAX,
   SIGNAL_LAB_COMPONENTS_MIN,
+  SIGNAL_LAB_MAX_METADATA_LENGTH,
   SIGNAL_LAB_MAX_MIX_WEIGHT,
   SIGNAL_LAB_MAX_NAME_LENGTH,
   SIGNAL_LAB_MIN_MIX_WEIGHT,
@@ -40,6 +41,18 @@ import {
   type WavesWindowFunction,
 } from '@/engine/signals/waves/parameters';
 import { NEURAL_BANDS } from '@/engine/signals/waves/parameters';
+import {
+  MAX_SIGNAL_LAB_IMPORT_CHARS,
+  exportSignalLabJson,
+  parseSignalLabImport,
+  signalLabSamplesCsv,
+} from '@/engine/signals/waves/signalLabExport';
+import {
+  createSignalLabResearchPackage,
+  exportResearchPackageJson,
+  researchPackageFilename,
+} from '@/experiments/researchPackage';
+import { useResearchPackageStore } from '@/stores/researchPackageStore';
 import { collectValidationErrors } from '@/components/scientific/LabNumberField';
 
 /**
@@ -55,6 +68,24 @@ const ZOOM_OPTIONS: readonly { readonly label: string; readonly seconds: number 
   { label: '0.5 s', seconds: 0.5 },
   { label: '0.25 s', seconds: 0.25 },
 ];
+
+function downloadSignalText(filename: string, text: string, mime: string): boolean {
+  try {
+    if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return false;
+    const blob = new Blob([text], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 function fmt(value: number, digits = 2): string {
   if (!Number.isFinite(value)) return '—';
@@ -266,6 +297,12 @@ export function SignalLab({ initialConfig }: SignalLabProps = {}) {
   const [decompositionTargetId, setDecompositionTargetId] = useState(
     config.channels[0]?.id ?? 'mix',
   );
+  const packages = useResearchPackageStore((state) => state.packages);
+  const addResearchPackage = useResearchPackageStore((state) => state.addPackage);
+  const [transferErrors, setTransferErrors] = useState<string[]>([]);
+  const [transferWarnings, setTransferWarnings] = useState<string[]>([]);
+  const [packageTitle, setPackageTitle] = useState('');
+  const importInputRef = useRef<HTMLInputElement | null>(null);
 
   const validation = useMemo(() => validateSignalLabConfig(config), [config]);
   const errors = useMemo(() => collectValidationErrors(validation), [validation]);
@@ -415,6 +452,117 @@ export function SignalLab({ initialConfig }: SignalLabProps = {}) {
     } catch (error) {
       setResult(null);
       setStatus(error instanceof Error ? error.message : 'The Signal Lab analysis failed.');
+    }
+  };
+
+  const handleExportJson = () => {
+    try {
+      const hasCurrentResult = result !== null && !stale;
+      const text = exportSignalLabJson(config, hasCurrentResult && result ? { result } : {});
+      if (downloadSignalText('signal-lab-config.json', text, 'application/json')) {
+        setTransferErrors([]);
+        setStatus(
+          hasCurrentResult
+            ? 'Exported the Signal Lab JSON file with configuration, provenance, assumptions, and the current actual analysis summary. Nothing was executed by the export.'
+            : 'Exported the Signal Lab JSON file with configuration, provenance, and assumptions. No analysis summary was included because no current result is displayed.',
+        );
+      } else {
+        setTransferErrors(['The JSON export was prepared, but this browser blocked the file download.']);
+      }
+    } catch (error) {
+      setTransferErrors([error instanceof Error ? error.message : 'The Signal Lab JSON export failed.']);
+    }
+  };
+
+  const handleExportCsv = () => {
+    if (!result) return;
+    if (downloadSignalText('signal-lab-samples.csv', signalLabSamplesCsv(result), 'text/csv;charset=utf-8')) {
+      setTransferErrors([]);
+      setStatus(
+        `Downloaded CSV samples (${result.sampleCount} time points; time in s, analysed amplitudes in mV, one row per sample).`,
+      );
+    } else {
+      setTransferErrors(['The CSV export was prepared, but this browser blocked the file download.']);
+    }
+  };
+
+  const handleImportConfigFile = async (file: File | null | undefined) => {
+    setTransferErrors([]);
+    setTransferWarnings([]);
+    if (!file) return;
+    try {
+      if (file.size > MAX_SIGNAL_LAB_IMPORT_CHARS * 4) {
+        setTransferErrors([`The file is larger than the ${MAX_SIGNAL_LAB_IMPORT_CHARS.toLocaleString('en-US')} character import limit.`]);
+        setStatus('Import failed: the selected file is too large.');
+        return;
+      }
+      const text = await file.text();
+      const parsed = parseSignalLabImport(text);
+      if (!parsed.ok || !parsed.config) {
+        setTransferErrors(parsed.errors.length > 0 ? [...parsed.errors] : ['The Signal Lab configuration could not be imported.']);
+        setStatus('Import failed. No configuration was changed and nothing was executed.');
+        return;
+      }
+      const imported = cloneSignalLabConfig(parsed.config);
+      setConfig(imported);
+      setVisibleIds(imported.channels.map((channel) => channel.id));
+      setShowMix(false);
+      setZoom(null);
+      setFilterTargetId('mix');
+      setDecompositionTargetId(imported.channels[0]?.id ?? 'mix');
+      setResult(null);
+      setTransferWarnings([...parsed.warnings]);
+      setStatus(
+        'Imported a Signal Lab JSON configuration. The file was validated as data only; nothing was executed. Select Run analysis to generate the synthetic signals.',
+      );
+    } catch {
+      setTransferErrors(['The selected file could not be read.']);
+      setStatus('Import failed: the selected file could not be read.');
+    } finally {
+      if (importInputRef.current) importInputRef.current.value = '';
+    }
+  };
+
+  const handleSavePackage = () => {
+    if (!validation.valid) return;
+    try {
+      const pkg = createSignalLabResearchPackage(config, {
+        title: packageTitle.trim() === '' ? undefined : packageTitle.trim(),
+        existing: packages,
+      });
+      const saved = addResearchPackage(pkg);
+      if (!saved.ok) {
+        setTransferErrors([saved.message]);
+        setStatus(saved.message);
+        return;
+      }
+      setTransferErrors([]);
+      setStatus(
+        `Saved research package “${pkg.title}” (${pkg.packageId}) to the local research package library. Saving explicitly ran the generator on the current configuration and stored the results, compact samples, provenance, and report. Open DISCOVERY → Research packages to inspect, export, or recompute it.`,
+      );
+    } catch (error) {
+      setTransferErrors([error instanceof Error ? error.message : 'The research package could not be created.']);
+      setStatus('The research package could not be created.');
+    }
+  };
+
+  const handleDownloadCurrentPackage = () => {
+    try {
+      const pkg = createSignalLabResearchPackage(config, {
+        title: packageTitle.trim() === '' ? undefined : packageTitle.trim(),
+      });
+      const text = exportResearchPackageJson(pkg);
+      const filename = researchPackageFilename(pkg, 'json');
+      if (downloadSignalText(filename, text, 'application/json')) {
+        setTransferErrors([]);
+        setStatus(
+          `Prepared and downloaded research package ${pkg.packageId} (${filename}). The package was not added to the local package library.`,
+        );
+      } else {
+        setTransferErrors(['The research package JSON was prepared, but this browser blocked the file download.']);
+      }
+    } catch (error) {
+      setTransferErrors([error instanceof Error ? error.message : 'The research package could not be created.']);
     }
   };
 
@@ -658,6 +806,34 @@ export function SignalLab({ initialConfig }: SignalLabProps = {}) {
                     {errorFor(`${prefix}.name`) ? (
                       <p className="text-xs text-danger">{errorFor(`${prefix}.name`)}</p>
                     ) : null}
+                    <div>
+                      <label
+                        htmlFor={`signal-lab-channel-${channelIndex + 1}-metadata`}
+                        className="label-mono block text-[10px] text-muted"
+                      >
+                        Channel {channelIndex + 1} metadata (optional)
+                      </label>
+                      <input
+                        id={`signal-lab-channel-${channelIndex + 1}-metadata`}
+                        data-testid={`signal-lab-channel-${channelIndex + 1}-metadata`}
+                        type="text"
+                        value={channel.metadata ?? ''}
+                        maxLength={SIGNAL_LAB_MAX_METADATA_LENGTH}
+                        placeholder="e.g. synthetic left-hemisphere proxy · no clinical meaning"
+                        aria-label={`Channel ${channelIndex + 1} metadata`}
+                        aria-invalid={errorFor(`${prefix}.metadata`) ? true : undefined}
+                        onChange={(event) =>
+                          updateChannel(channel.id, (current) => ({ ...current, metadata: event.target.value }))
+                        }
+                        className={cn(
+                          'mt-1 h-9 w-full rounded-sm border bg-paper px-2.5 text-sm text-ink',
+                          errorFor(`${prefix}.metadata`) ? 'border-danger' : 'border-line hover:border-line-strong',
+                        )}
+                      />
+                      {errorFor(`${prefix}.metadata`) ? (
+                        <p className="mt-1 text-xs text-danger">{errorFor(`${prefix}.metadata`)}</p>
+                      ) : null}
+                    </div>
 
                     <div className="grid gap-3 sm:grid-cols-3">
                       <SignalNumberInput
@@ -907,6 +1083,105 @@ export function SignalLab({ initialConfig }: SignalLabProps = {}) {
                 random numbers. Seeded runs repeat on the same runtime, but bit-identical output
                 across platforms is not promised.
               </p>
+
+              <div className="mt-4 rounded-sm border border-line bg-paper px-3.5 py-3" data-testid="signal-lab-transfer">
+                <p className="label-mono text-muted">Export, import, and research packages</p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <Button variant="secondary" size="sm" onClick={handleExportJson} data-testid="signal-export-json">
+                    Export JSON
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={handleExportCsv}
+                    disabled={!result}
+                    data-testid="signal-export-csv"
+                  >
+                    Download CSV samples
+                  </Button>
+                </div>
+                <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+                  JSON contains the configuration, provenance, assumptions, and the current actual analysis
+                  summary when up to date. CSV contains analysed samples of the displayed result (time in s,
+                  amplitudes in mV).
+                </p>
+                <div className="mt-3">
+                  <label htmlFor="signal-import-file" className="text-xs font-medium text-ink">
+                    Import Signal Lab JSON
+                  </label>
+                  <input
+                    ref={importInputRef}
+                    id="signal-import-file"
+                    data-testid="signal-import-file"
+                    type="file"
+                    accept=".json,application/json"
+                    onChange={(event) => void handleImportConfigFile(event.target.files?.[0])}
+                    className="mt-1 block w-full max-w-full text-xs text-ink-soft file:mr-2 file:rounded-sm file:border file:border-line file:bg-raised file:px-2.5 file:py-1.5 file:text-xs file:text-ink"
+                  />
+                  <p className="mt-1 text-[11px] leading-relaxed text-muted">
+                    Imported files are validated as data only and never executed. Importing replaces the form,
+                    clears displayed results, and requires an explicit Run analysis.
+                  </p>
+                </div>
+                {transferErrors.length > 0 ? (
+                  <div role="alert" data-testid="signal-lab-transfer-errors" className="mt-2 rounded-sm border border-danger/50 bg-danger-wash px-3 py-2 text-xs leading-relaxed text-danger">
+                    <ul className="list-disc space-y-1 pl-4">
+                      {transferErrors.map((message) => (
+                        <li key={message}>{message}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+                {transferWarnings.length > 0 ? (
+                  <div role="status" data-testid="signal-lab-transfer-warnings" className="mt-2 rounded-sm border border-info/40 bg-raised px-3 py-2 text-xs leading-relaxed text-ink-soft">
+                    <ul className="list-disc space-y-1 pl-4">
+                      {transferWarnings.map((message) => (
+                        <li key={message}>{message}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+                <div className="mt-3 border-t border-line pt-3">
+                  <label htmlFor="signal-package-title" className="text-xs font-medium text-ink">
+                    Research package title <span className="font-normal text-muted">(optional)</span>
+                  </label>
+                  <input
+                    id="signal-package-title"
+                    data-testid="signal-package-title"
+                    type="text"
+                    value={packageTitle}
+                    maxLength={300}
+                    placeholder="Signal Lab · synthetic multichannel signal"
+                    onChange={(event) => setPackageTitle(event.target.value)}
+                    className="mt-1 h-9 w-full rounded-sm border border-line bg-bg px-2.5 text-sm text-ink"
+                  />
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={handleSavePackage}
+                      disabled={!validation.valid}
+                      data-testid="signal-save-package"
+                    >
+                      Save as research package
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleDownloadCurrentPackage}
+                      disabled={!validation.valid}
+                      data-testid="signal-download-package"
+                    >
+                      Download package JSON
+                    </Button>
+                  </div>
+                  <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+                    Research packages are stored in a separate local library ({packages.length} saved); nothing is
+                    uploaded. Creating a package explicitly runs the generator on the current valid configuration,
+                    stores the configuration hash and compact actual results, and never executes on import.
+                  </p>
+                </div>
+              </div>
             </div>
           </section>
 
@@ -1129,12 +1404,34 @@ export function SignalLab({ initialConfig }: SignalLabProps = {}) {
                 ])}
               />
               <ResultTable
+                testId="signal-lab-cross-correlation-table"
+                caption="Mean-centred normalized cross-correlation between analysed synthetic channels at integer lags with at least 50% overlap; positive lag means channel B follows channel A"
+                headers={['Channel pair (A → B)', 'Best lag (samples)', 'Best lag (s)', 'Coefficient at best lag', 'Zero-lag coefficient', 'Max |lag| (samples)']}
+                rows={result.crossCorrelations.map((item) => [
+                  `${item.aName} → ${item.bName}`,
+                  String(item.bestLagSamples),
+                  fmt(item.bestLagS, 5),
+                  item.coefficientAtBestLag === null ? 'Undefined (zero variance)' : fmt(item.coefficientAtBestLag, 3),
+                  item.zeroLagCoefficient === null ? 'Undefined (zero variance)' : fmt(item.zeroLagCoefficient, 3),
+                  String(item.maxLagSamples),
+                ])}
+              />
+              <p className="text-[11px] leading-relaxed text-muted">
+                Cross-correlation is computed on mean-centred analysed signals at integer lags with at least 50%
+                overlap (|lag| ≤ floor(N/2)). The best lag maximises |coefficient| with ties broken by smaller |lag|
+                and then negative lag; a positive lag means the pattern of channel A appears later in channel B (B
+                follows A). It is a descriptive similarity measure for these synthetic signals only, not evidence of
+                anatomical or functional connectivity or of a real directional influence.
+              </p>
+              <ResultTable
                 testId="signal-lab-channel-table"
                 caption="Per-channel synthetic analysis summary"
                 headers={['Channel', 'Components', 'Dominant peak (Hz)', 'Peak amplitude (mV)', 'RMS (mV)', 'Noise / seed']}
                 rows={[
                   ...result.channels.map((channel) => [
-                    channel.name,
+                    channel.metadata.trim().length > 0
+                      ? `${channel.name} · metadata: ${channel.metadata}`
+                      : channel.name,
                     compactComponentsLabel(channel) || '—',
                     fmt(channel.analysis.dominantPeak.frequencyHz, 3),
                     fmt(channel.analysis.dominantPeak.amplitudeMv, 3),

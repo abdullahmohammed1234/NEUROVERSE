@@ -135,6 +135,20 @@ These are consequences of the equations for this reduced circuit, not claims abo
 - **Higher cortical input \\(u\\):** cortex, direct striatum, and indirect striatum all rise; the net change in GPi/SNr output depends on how gains and modulation combine.
 - **Timestep:** a smaller \\(\\Delta t\\) converges toward the continuous-time trajectory; at \\(\\Delta t = 2\\) ms the transient error is larger but the settled state is close to the \\(\\Delta t = 0.25\\) ms result.
 
+## 8.1 Circuit Builder (Phase 2)
+
+The default NEUROPATH workspace and model contract are unchanged. A separate constrained **Circuit Builder** (opened from the NEUROPATH workspace) edits general deterministic rate networks using the same equation and explicit-Euler update:
+
+`r_i ← r_i + (Δt / τ_i) · (max(0, Σ_j w_ij r_j + I_i) − r_i)`
+
+Each connection stores a positive weight magnitude and an excitatory (+w) or inhibitory (−w) sign. Activity is clamped at zero after each step.
+
+- **Presets:** the basal ganglia baseline preset (7 populations, 11 connections) reproduces `runBasalGangliaSimulation` exactly at baseline parameters; two smaller educational presets are the cortico-thalamic relay loop (4 populations, 5 connections) and the reciprocal cortex–thalamus loop (2 populations, 2 connections). Applying a preset replaces the graph, adds an undo step, and never runs the engine.
+- **Limits and validation:** at most 10 populations and 24 connections; supported population types only; unique IDs and names; distinct endpoints; no duplicate directed connections or self-connections; weight magnitude 0.05–2; time constant 5–50 ms; external input 0–2 a.u.; initial activity 0–2 a.u.; allowed Δt and duration values with at most 20,000 steps. Every add, edit, removal, or import is validated before it is applied; an invalid proposal is rejected with a visible reason and the circuit stays unchanged. The engine never receives an invalid circuit.
+- **Editor:** selectable SVG graph (keyboard focusable nodes and edges with ARIA labels), inspector for the selected population or connection, add/remove forms, undo/redo, reset, run with actual activity plot and population results table (final, mean, peak in a.u.), effective signed weights, and outdated marking after edits. Runs are deterministic (seed 0, no randomness) and never write per-lab history.
+- **Storage and transfer:** circuit records (configuration, settings, description, compact results, provenance) are saved to `localStorage['neuroverse.circuits']` (schema 1, up to 24) and reopened without execution; delete asks for confirmation. JSON export uses a versioned circuit record envelope and import validates as data only. Research packages from the builder capture the configuration, settings, hash, compact activity series, provenance, methods, limitations, and report; package creation explicitly runs the integrator once.
+- **Scope:** educational rate network only. It is not fitted physiology, not a model of Parkinson's disease, and not a clinical or predictive tool. General circuits do not carry the fixed model's parameter-dependent weights; the baseline preset matches them only at baseline parameter values.
+
 ## 9. Verification tests
 
 Unit tests (`tests/unit/basal-ganglia.test.ts`, 12 tests):
@@ -152,7 +166,7 @@ Unit tests (`tests/unit/basal-ganglia.test.ts`, 12 tests):
 11. Validation: parameter ranges, non-finite values, unit, timestep, duration, non-integer step counts, boundary acceptance (including 5000 ms at 0.25 ms), and thrown errors.
 12. Presets validate, metadata (IDs, version, parameter specs, references, limitations) is complete, and every cited reference resolves in the reference registry.
 
-Integration tests (`tests/integration/neuropath-workspace.test.tsx`, 5 tests) cover the empty state, baseline run and plots, legend/circuit selection, outdated marking, presets, custom configurations, reopening, comparison, validation, and exact stored history records. History codec tests (`tests/unit/history-m4.test.ts`) cover round-trip, recomputation match, tamper rejection, the 12-per-model cap, and the history-label check for the reduced-dopamine preset (`GPi 1.09`) versus the combined d = 0.35 / gSTN = 1.6 run (`GPi 1.47`). End-to-end coverage is in `tests/e2e/smoke.spec.ts` (tests 12, 13, mobile, and responsive matrices).
+Circuit builder unit tests (`tests/unit/circuit-builder.test.ts`, 9 tests) cover the general rate equation, basal ganglia baseline equivalence, presets, edit and validation rules (IDs, endpoints, ranges, sign/weight, types, maximum counts), undo/redo history helpers, JSON serialization/import validation, circuit library sanitization, and research-package content. Integration tests (`tests/integration/circuit-builder.test.tsx`) cover opening the builder, editing, undo/redo, rejected edits, presets, reset, running, outdated marking, save/reopen/delete, import rejection, research-package creation, and returning to the workspace. Integration tests (`tests/integration/neuropath-workspace.test.tsx`, 5 tests) cover the empty state, baseline run and plots, legend/circuit selection, outdated marking, presets, custom configurations, reopening, comparison, validation, and exact stored history records. History codec tests (`tests/unit/history-m4.test.ts`) cover round-trip, recomputation match, tamper rejection, the 12-per-model cap, and the history-label check for the reduced-dopamine preset (`GPi 1.09`) versus the combined d = 0.35 / gSTN = 1.6 run (`GPi 1.47`). End-to-end coverage is in `tests/e2e/smoke.spec.ts` (tests 12, 13, mobile, and responsive matrices).
 
 ## 10. References
 
@@ -177,6 +191,7 @@ All five are attached to the model, shown in the workspace, stored in every reco
 
 - **Not a clinical or disease model.** It is not a model of Parkinson's disease, Huntington's disease, or any other condition; it has no clinical or predictive validity and must not be used for diagnosis, prognosis, treatment, or care decisions.
 - **No oscillations or spiking.** It cannot represent beta-band oscillations, burst firing, or stimulation effects; the "rhythmic loop" experiment is a later planned milestone.
+- **Circuit Builder scope (Phase 2).** The general editor is a deterministic first-order rate network with at most 10 populations and 24 connections, fixed model weights that do not vary with dopamine or other parameters, and synchronous explicit Euler steps. It is a teaching tool for connectivity and parameter effects, not a data-fitting or clinical tool. Saved circuits and packages are local data; the fixed NEUROPATH history, presets, and model record are not modified by builder activity.
 - **No plasticity or learning.** Weights do not change within a run.
 - **No anatomy or patient data.** Populations are abstract units without spatial or physiological calibration.
 - **Explicit Euler only.** First-order error; short runs include the transient from \\(r(0) = 0\\); large \\(\\Delta t\\) visibly shifts transient timing.

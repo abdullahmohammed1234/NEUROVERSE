@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist, type PersistStorage } from 'zustand/middleware';
+import { readStorageItem, removeStorageItem, writeStorageJson } from '@/stores/storageStatus';
 import {
   CHALLENGE_SCHEMA_VERSION,
   CHALLENGE_STORAGE_KEY,
@@ -203,9 +204,8 @@ export function migratePersistedChallenges(persisted: unknown): PersistedChallen
 function createSafeStorage(): PersistStorage<PersistedChallengeProgress> {
   return {
     getItem: (name) => {
-      if (typeof localStorage === 'undefined') return null;
       try {
-        const raw = localStorage.getItem(name);
+        const raw = readStorageItem(name);
         if (!raw) return null;
         const parsed: unknown = JSON.parse(raw);
         if (!isRecordObject(parsed)) return null;
@@ -217,20 +217,10 @@ function createSafeStorage(): PersistStorage<PersistedChallengeProgress> {
       }
     },
     setItem: (name, value) => {
-      if (typeof localStorage === 'undefined') return;
-      try {
-        localStorage.setItem(name, JSON.stringify(value));
-      } catch {
-        // Storage may be unavailable or full; in-memory progress still works.
-      }
+      writeStorageJson(name, value);
     },
     removeItem: (name) => {
-      if (typeof localStorage === 'undefined') return;
-      try {
-        localStorage.removeItem(name);
-      } catch {
-        // Ignore storage failures.
-      }
+      removeStorageItem(name);
     },
   };
 }

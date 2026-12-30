@@ -44,7 +44,7 @@ describe('M7 neural network playground', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Neural Network Playground' })).toBeInTheDocument();
     expect(screen.getByTestId('np-status')).toHaveTextContent(/Xavier-uniform weights from mulberry32\(seed 7\)/);
-    expect(screen.getByRole('group', { name: /Network architecture diagram: 2 input units, 4 hidden units with tanh activation, and 1 output unit/ })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: /Network architecture diagram: 2 input units \(I1–I2\), 4 hidden units \(H1–H4\) with tanh activation, and 1 output unit \(O1\)/ })).toBeInTheDocument();
     expect(screen.getByTestId('np-network-svg')).toBeInTheDocument();
     expect(numberField('Input units').value).toBe('2');
     expect(numberField('Hidden units').value).toBe('4');
@@ -66,13 +66,26 @@ describe('M7 neural network playground', () => {
     // The diagram reflects the actual architecture: 2 inputs + 4 hidden + 1 output.
     const svg = screen.getByTestId('np-network-svg');
     expect(within(svg).getAllByRole('button')).toHaveLength(5);
-    expect(within(svg).getByRole('button', { name: /Hidden neuron 1, activation not yet revealed/ })).toBeInTheDocument();
-    expect(within(svg).getByRole('button', { name: /Output neuron 1, activation not yet revealed/ })).toBeInTheDocument();
+    expect(within(svg).getByText('Input layer (2) · I1–I2')).toBeInTheDocument();
+    expect(within(svg).getByText('Hidden layer (4) · tanh · H1–H4')).toBeInTheDocument();
+    expect(within(svg).getByText('Output layer (1) · O1')).toBeInTheDocument();
+    expect(within(svg).getByTestId('np-node-i1')).toHaveTextContent('I1 x 0');
+    expect(within(svg).getByTestId('np-node-h1')).toHaveTextContent('H1 a —');
+    expect(within(svg).getByTestId('np-node-o1')).toHaveTextContent('O1 a —');
+    expect(
+      within(svg).getByRole('button', { name: 'H1 a —; Hidden neuron H1, activation not yet revealed' }),
+    ).toBeInTheDocument();
+    expect(
+      within(svg).getByRole('button', { name: 'O1 a —; Output neuron O1, activation not yet revealed' }),
+    ).toBeInTheDocument();
+    // Input neurons are labelled visually and through the diagram description, not as buttons.
+    expect(within(svg).queryByRole('button', { name: /Input neuron/ })).toBeNull();
 
     // Focus a neuron to select it without relying on hover.
-    fireEvent.focus(within(svg).getByRole('button', { name: /Hidden neuron 2/ }));
+    fireEvent.focus(within(svg).getByRole('button', { name: /^H2 a —; Hidden neuron H2/ }));
     expect((screen.getByLabelText('Inspect neuron') as HTMLSelectElement).value).toBe('hidden:1');
-    expect(screen.getByTestId('np-node-title')).toHaveTextContent('Hidden neuron 2');
+    expect(screen.getByTestId('np-node-title')).toHaveTextContent('Hidden neuron H2');
+    expect(screen.getByTestId('np-status')).toHaveTextContent('Inspecting hidden neuron H2.');
 
     // Choose the (0, 1) XOR teaching sample and compare with the engine initial network.
     fireEvent.change(screen.getByLabelText('Teaching sample'), { target: { value: '1' } });
@@ -88,10 +101,23 @@ describe('M7 neural network playground', () => {
     expect(screen.queryByTestId('np-output-table')).toBeNull();
     expect(screen.queryByTestId('np-forward-prediction')).toBeNull();
     expect(screen.getByTestId('np-node-detail-table')).toHaveTextContent(fmtSigned(network.hidden.biases[1] as number, 4));
+    const hiddenOne = pass.hiddenActivation[0] as number;
+    const hiddenOneLabel = `H1 a ${fmt(hiddenOne, 2)}; Hidden neuron H1, activation ${fmt(hiddenOne, 4)}`;
+    expect(within(svg).getByTestId('np-node-h1')).toHaveTextContent(`H1 a ${fmt(hiddenOne, 2)}`);
+    expect(within(svg).getByTestId('np-node-h1')).toHaveAttribute('aria-label', hiddenOneLabel);
+    expect(
+      within(svg).getByRole('button', { name: 'O1 a —; Output neuron O1, activation not yet revealed' }),
+    ).toBeInTheDocument();
 
     // Step to output: actual forward activations and prediction are shown.
     fireEvent.click(screen.getByTestId('np-step-forward'));
-    expect(screen.getByTestId('np-output-table')).toHaveTextContent(fmt(pass.outputActivation[0] as number, 5));
+    const outputOne = pass.outputActivation[0] as number;
+    expect(within(svg).getByTestId('np-node-o1')).toHaveTextContent(`O1 a ${fmt(outputOne, 2)}`);
+    expect(within(svg).getByTestId('np-node-o1')).toHaveAttribute(
+      'aria-label',
+      `O1 a ${fmt(outputOne, 2)}; Output neuron O1, activation ${fmt(outputOne, 4)}`,
+    );
+    expect(screen.getByTestId('np-output-table')).toHaveTextContent(fmt(outputOne, 5));
     expect(screen.getByTestId('np-output-table')).toHaveTextContent(fmt(pass.outputPre[0] as number, 5));
     expect(screen.getByTestId('np-forward-prediction')).toHaveTextContent(`Predicted class ${predicted}`);
     expect(screen.getByTestId('np-forward-prediction')).toHaveTextContent('Inputs match the selected teaching sample');
@@ -106,8 +132,20 @@ describe('M7 neural network playground', () => {
       `squared error to selected sample target ${fmt((pass.outputActivation[0]! - 1) ** 2, 6)}`,
     );
 
+    // Hovering an edge selects it and shows the matching named connection.
+    const hoveredEdge = within(svg).getByTestId('np-edge-h-0-1');
+    fireEvent.pointerEnter(hoveredEdge);
+    expect(hoveredEdge).toHaveAttribute('data-selected', 'true');
+    expect((screen.getByLabelText('Inspect connection') as HTMLSelectElement).value).toBe('h-0-1');
+    expect(screen.getByTestId('np-connection-detail')).toHaveTextContent(
+      'Input neuron I2 → Hidden neuron H1',
+    );
+
     // Connection inspector uses the actual weight array.
     fireEvent.change(screen.getByLabelText('Inspect connection'), { target: { value: 'o-0-0' } });
+    expect(screen.getByTestId('np-connection-detail')).toHaveTextContent(
+      'Hidden neuron H1 → Output neuron O1',
+    );
     expect(screen.getByTestId('np-connection-detail')).toHaveTextContent(
       fmtSigned(network.output.weights[0]?.[0] as number, 5),
     );
@@ -129,6 +167,89 @@ describe('M7 neural network playground', () => {
 
     // No playback writes history.
     expect(useExperimentHistoryStore.getState().entries).toHaveLength(0);
+  });
+
+  it('gives every neuron a unique identity, updates visible and accessible values, and supports keyboard selection', () => {
+    render(<NetworkPlayground />);
+    const svg = screen.getByTestId('np-network-svg');
+
+    // Unique IDs: inputs I1–I2, hidden H1–H4, output O1.
+    expect(
+      [...svg.querySelectorAll('[data-unit-id]')].map((node) => node.getAttribute('data-unit-id')),
+    ).toEqual(['I1', 'I2', 'H1', 'H2', 'H3', 'H4', 'O1']);
+    expect(within(svg).getByTestId('np-node-i1')).toHaveTextContent('I1 x 0');
+    expect(within(svg).getByTestId('np-node-i2')).toHaveTextContent('I2 x 0');
+    expect(within(svg).getByTestId('np-node-h1')).toHaveTextContent('H1 a —');
+    expect(within(svg).getByTestId('np-node-o1')).toHaveTextContent('O1 a —');
+    // Every neuron has one SVG title-free label group; interactive groups expose a button role.
+    expect(svg.querySelectorAll('title')).toHaveLength(0);
+
+    // Keyboard activation selects hidden H3 with Enter and output O1 with Space.
+    const hiddenThree = within(svg).getByTestId('np-node-h3');
+    const outputOne = within(svg).getByTestId('np-node-o1');
+    expect(hiddenThree).toHaveAttribute('role', 'button');
+    expect(hiddenThree).toHaveAttribute('tabindex', '0');
+    expect(hiddenThree).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.focus(hiddenThree);
+    expect(hiddenThree).toHaveAttribute('aria-pressed', 'true');
+    expect((screen.getByLabelText('Inspect neuron') as HTMLSelectElement).value).toBe('hidden:2');
+    expect(screen.getByTestId('np-node-title')).toHaveTextContent('Hidden neuron H3');
+    fireEvent.keyDown(hiddenThree, { key: 'Enter' });
+    expect(screen.getByTestId('np-status')).toHaveTextContent('Inspecting hidden neuron H3.');
+    fireEvent.keyDown(outputOne, { key: ' ' });
+    expect(outputOne).toHaveAttribute('aria-pressed', 'true');
+    expect(hiddenThree).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByTestId('np-node-title')).toHaveTextContent('Output neuron O1');
+    expect((screen.getByLabelText('Inspect neuron') as HTMLSelectElement).value).toBe('output:0');
+    expect(screen.getByTestId('np-status')).toHaveTextContent('Inspecting output neuron O1.');
+
+    // Revealed activations update both visible text and accessible names.
+    const network = createNetwork(2, 4, 1, 'tanh', 7);
+    const sampleInput = buildDataset('xor', 2, 1)[0]!.input;
+    const pass = forwardNetwork(network, sampleInput);
+    fireEvent.click(screen.getByTestId('np-step-forward'));
+    const hiddenValue = pass.hiddenActivation[2] as number;
+    expect(hiddenThree).toHaveTextContent(`H3 a ${fmt(hiddenValue, 2)}`);
+    expect(hiddenThree).toHaveAttribute(
+      'aria-label',
+      `H3 a ${fmt(hiddenValue, 2)}; Hidden neuron H3, activation ${fmt(hiddenValue, 4)}`,
+    );
+    expect(outputOne).toHaveTextContent('O1 a —');
+    expect(outputOne).toHaveAttribute(
+      'aria-label',
+      'O1 a —; Output neuron O1, activation not yet revealed',
+    );
+
+    fireEvent.click(screen.getByTestId('np-step-forward'));
+    const outputValue = pass.outputActivation[0] as number;
+    expect(outputOne).toHaveTextContent(`O1 a ${fmt(outputValue, 2)}`);
+    expect(outputOne).toHaveAttribute(
+      'aria-label',
+      `O1 a ${fmt(outputValue, 2)}; Output neuron O1, activation ${fmt(outputValue, 4)}`,
+    );
+
+    // Training changes the revealed value and keeps the accessible name in sync.
+    fireEvent.click(screen.getByTestId('np-train-one'));
+    const trained = trainNetwork(network, buildDataset('xor', 2, 1), 0.5, 1).network;
+    const trainedOutput = forwardNetwork(trained, sampleInput).outputActivation[0] as number;
+    expect(outputOne).toHaveTextContent(`O1 a ${fmt(trainedOutput, 2)}`);
+    expect(outputOne).toHaveAttribute(
+      'aria-label',
+      `O1 a ${fmt(trainedOutput, 2)}; Output neuron O1, activation ${fmt(trainedOutput, 4)}`,
+    );
+
+    // Input edits update the input label and hide stale activations everywhere.
+    fireEvent.change(screen.getByLabelText('Input 1 value'), { target: { value: '1.25' } });
+    expect(within(svg).getByTestId('np-node-i1')).toHaveTextContent('I1 x 1.25');
+    expect(within(svg).getByTestId('np-node-i2')).toHaveTextContent('I2 x 0');
+    expect(hiddenThree).toHaveAttribute(
+      'aria-label',
+      'H3 a —; Hidden neuron H3, activation not yet revealed',
+    );
+    expect(outputOne).toHaveAttribute(
+      'aria-label',
+      'O1 a —; Output neuron O1, activation not yet revealed',
+    );
   });
 
   it('trains one real epoch with gradients and updates, continues to the target, and shows exact weight snapshots', () => {

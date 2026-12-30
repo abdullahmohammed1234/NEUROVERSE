@@ -1,4 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
+import { gotoReady } from './support/navigation';
+import {
+  loadedEngineModules,
+  loadedLaboratories,
+  requestedModuleNamed,
+  requestedThreeDimensionalAssets,
+} from './support/lazyLoading';
 
 const LABORATORY_NAMES = [
   'NEUROGENESIS',
@@ -854,20 +861,18 @@ test.describe('NEUROVERSE smoke', () => {
     await page.getByRole('button', { name: 'Run', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Simulated results' })).toBeVisible();
 
-    const neurogenesisSources = requested.filter((url) => url.includes('/src/'));
-    expect(
-      neurogenesisSources.some((url) => url.includes('/src/laboratories/neurogenesis/NeurogenesisWorkspace.tsx')),
-    ).toBe(true);
-    expect(
-      neurogenesisSources.filter((url) => /\/src\/laboratories\/(neurosynth|cognition)\//.test(url)),
-    ).toEqual([]);
     // Shared parameter validators are allowed (history persistence validates every model's
     // parameters); NEUROSYNTH and COGNITION simulation implementations must not be loaded.
-    expect(
-      neurogenesisSources.filter((url) =>
-        /\/src\/engine\/(learning\/artificial\/(model|network)|networks\/(spiking|rate-coding)\/model|cognition\/ddm\/model)\.ts/.test(url),
-      ),
-    ).toEqual([]);
+    // Logical IDs work with both Vite development URLs and hashed production chunks.
+    const neurogenesisLabs = loadedLaboratories(requested);
+    expect(neurogenesisLabs).toContain('neurogenesis');
+    expect(neurogenesisLabs).not.toContain('neurosynth');
+    expect(neurogenesisLabs).not.toContain('cognition');
+    const neurogenesisEngines = loadedEngineModules(requested);
+    expect(neurogenesisEngines).not.toContain('artificial');
+    expect(neurogenesisEngines).not.toContain('spiking');
+    expect(neurogenesisEngines).not.toContain('rate-coding');
+    expect(neurogenesisEngines).not.toContain('ddm');
 
     // Opening NEUROSYNTH loads its own workspace chunk and still not the COGNITION chunk.
     requested.length = 0;
@@ -875,14 +880,10 @@ test.describe('NEUROVERSE smoke', () => {
     await expect(
       page.getByRole('heading', { level: 1, name: 'Artificial Feedforward Network' }),
     ).toBeVisible();
-    const neurosynthSources = requested.filter((url) => url.includes('/src/'));
-    expect(
-      neurosynthSources.some((url) => url.includes('/src/laboratories/neurosynth/NeurosynthWorkspace.tsx')),
-    ).toBe(true);
-    expect(neurosynthSources.filter((url) => /\/src\/laboratories\/cognition\//.test(url))).toEqual([]);
-    expect(
-      neurosynthSources.filter((url) => /\/src\/engine\/cognition\/ddm\/model\.ts/.test(url)),
-    ).toEqual([]);
+    const neurosynthLabs = loadedLaboratories(requested);
+    expect(neurosynthLabs).toContain('neurosynth');
+    expect(neurosynthLabs).not.toContain('cognition');
+    expect(loadedEngineModules(requested)).not.toContain('ddm');
 
     // Opening NEUROPATH loads only its workspace; M4 laboratories do not preload each other.
     requested.length = 0;
@@ -890,14 +891,12 @@ test.describe('NEUROVERSE smoke', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Basal Ganglia Circuit' })).toBeVisible();
     await page.getByRole('button', { name: 'Run simulation' }).click();
     await expect(page.getByTestId('bg-activity-plot')).toBeVisible();
-    const neuropathSources = requested.filter((url) => url.includes('/src/'));
-    expect(
-      neuropathSources.some((url) => url.includes('/src/laboratories/neuropath/NeuropathWorkspace.tsx')),
-    ).toBe(true);
-    expect(
-      neuropathSources.filter((url) => /\/src\/laboratories\/(neuroscape|neurochem|neurosynth)\//.test(url)),
-    ).toEqual([]);
-    expect(requested.some((url) => /three/i.test(url))).toBe(false);
+    const neuropathLabs = loadedLaboratories(requested);
+    expect(neuropathLabs).toContain('neuropath');
+    expect(neuropathLabs).not.toContain('neuroscape');
+    expect(neuropathLabs).not.toContain('neurochem');
+    expect(neuropathLabs).not.toContain('neurosynth');
+    expect(requestedThreeDimensionalAssets(requested)).toBe(false);
 
     // Opening NEUROCHEM loads only its workspace and never the NEUROSCAPE 3D viewer.
     requested.length = 0;
@@ -907,14 +906,12 @@ test.describe('NEUROVERSE smoke', () => {
     ).toBeVisible();
     await page.getByRole('button', { name: 'Run simulation' }).click();
     await expect(page.getByTestId('nc-overview-plot')).toBeVisible();
-    const neurochemSources = requested.filter((url) => url.includes('/src/'));
-    expect(
-      neurochemSources.some((url) => url.includes('/src/laboratories/neurochem/NeurochemWorkspace.tsx')),
-    ).toBe(true);
-    expect(
-      neurochemSources.filter((url) => /\/src\/laboratories\/(neuroscape|neuropath|neurosynth)\//.test(url)),
-    ).toEqual([]);
-    expect(requested.some((url) => /three/i.test(url))).toBe(false);
+    const neurochemLabs = loadedLaboratories(requested);
+    expect(neurochemLabs).toContain('neurochem');
+    expect(neurochemLabs).not.toContain('neuroscape');
+    expect(neurochemLabs).not.toContain('neuropath');
+    expect(neurochemLabs).not.toContain('neurosynth');
+    expect(requestedThreeDimensionalAssets(requested)).toBe(false);
 
     // Opening NEUROSCAPE loads its explorer chunk; the 3D viewer chunk (and Three.js) loads only with WebGL.
     requested.length = 0;
@@ -923,18 +920,14 @@ test.describe('NEUROVERSE smoke', () => {
     await expect(
       page.locator('[data-testid="ns-3d-viewer"], [data-testid="ns-3d-fallback"]').first(),
     ).toBeVisible({ timeout: 15_000 });
-    const neuroscapeSources = requested.filter((url) => url.includes('/src/'));
-    expect(
-      neuroscapeSources.some((url) => url.includes('/src/laboratories/neuroscape/NeuroscapeWorkspace.tsx')),
-    ).toBe(true);
-    expect(
-      neuroscapeSources.filter((url) => /\/src\/laboratories\/(neuropath|neurochem|neurosynth)\//.test(url)),
-    ).toEqual([]);
+    const neuroscapeLabs = loadedLaboratories(requested);
+    expect(neuroscapeLabs).toContain('neuroscape');
+    expect(neuroscapeLabs).not.toContain('neuropath');
+    expect(neuroscapeLabs).not.toContain('neurochem');
+    expect(neuroscapeLabs).not.toContain('neurosynth');
     if ((await page.getByTestId('ns-3d-viewer').count()) > 0) {
-      expect(
-        neuroscapeSources.some((url) => url.includes('/src/laboratories/neuroscape/BrainViewer3D.tsx')),
-      ).toBe(true);
-      expect(requested.some((url) => /three/i.test(url))).toBe(true);
+      expect(requestedModuleNamed(requested, 'BrainViewer3D')).toBe(true);
+      expect(requestedThreeDimensionalAssets(requested)).toBe(true);
     } else {
       await expect(page.getByTestId('ns-3d-fallback')).toBeVisible();
     }
@@ -1357,11 +1350,8 @@ test.describe('NEUROVERSE smoke · mobile', () => {
 
   test('10. MEMORA and WAVES stay inside a phone viewport on every run', async ({ page }) => {
     const errors = collectConsoleErrors(page);
-    await page.goto('/labs/memora');
-
-    await expect(
-      page.getByRole('heading', { level: 1, name: 'Spike-Timing-Dependent Plasticity' }),
-    ).toBeVisible();
+    const heading = page.getByRole('heading', { level: 1, name: 'Spike-Timing-Dependent Plasticity' });
+    await gotoReady(page, '/labs/memora', heading, errors);
     const dock = page.getByRole('navigation', { name: 'Workspace mobile' });
     await expect(dock).toBeVisible();
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1);
@@ -1465,6 +1455,27 @@ test.describe('NEUROVERSE smoke · mobile', () => {
     await expect(dock).toBeVisible();
     expect(errors).toEqual([]);
   });
+});
+
+test('navigation readiness reloads once when the first document fails to boot', async ({ page }) => {
+  let blocked = false;
+  // Match the development entry module and the production-preview entry bundle.
+  await page.route(/\/src\/main\.tsx|\/assets\/index-/, async (route) => {
+    if (!blocked) {
+      blocked = true;
+      await route.abort('failed');
+      return;
+    }
+    await route.continue();
+  });
+  const errors = collectConsoleErrors(page);
+  const heading = page.getByRole('heading', { level: 1, name: 'Spike-Timing-Dependent Plasticity' });
+  const navigation = await gotoReady(page, '/labs/memora', heading, errors);
+  expect(navigation.retried).toBe(true);
+  expect(blocked).toBe(true);
+  await expect(heading).toBeVisible();
+  // Errors from the failed document must not leak into the recovered page's checks.
+  expect(errors).toEqual([]);
 });
 
 // Responsive layout matrix: phones (360, 390, 430), tablet (768), and desktop (1280).

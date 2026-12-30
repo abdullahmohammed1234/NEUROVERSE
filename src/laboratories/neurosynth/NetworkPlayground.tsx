@@ -78,6 +78,29 @@ const AXIS_LABEL = 'fill-[var(--viz-label)] font-mono text-[10.5px] tracking-[0.
 const NODE_LABEL = 'fill-[var(--ink)] font-mono text-[11px] font-medium';
 const NODE_VALUE = 'fill-[var(--viz-label)] font-mono text-[10px]';
 
+type NodeLayer = 'input' | 'hidden' | 'output';
+
+/** Stable unit identifier: I1 for inputs, H1 for hidden units, O1 for outputs. */
+function unitCode(layer: NodeLayer, index: number): string {
+  const prefix = layer === 'input' ? 'I' : layer === 'hidden' ? 'H' : 'O';
+  return `${prefix}${index + 1}`;
+}
+
+function unitName(layer: NodeLayer, index: number): string {
+  const role = layer === 'input' ? 'Input neuron' : layer === 'hidden' ? 'Hidden neuron' : 'Output neuron';
+  return `${role} ${unitCode(layer, index)}`;
+}
+
+function unitRange(layer: NodeLayer, count: number): string {
+  if (count <= 0) return '—';
+  const first = unitCode(layer, 0);
+  return count === 1 ? first : `${first}–${unitCode(layer, count - 1)}`;
+}
+
+function unitWord(count: number): string {
+  return count === 1 ? 'unit' : 'units';
+}
+
 function fmt(value: number, digits = 3): string {
   return Number.isFinite(value) ? formatDecimal(value, digits) : '—';
 }
@@ -129,7 +152,6 @@ interface EdgeView {
   readonly x2: number;
   readonly y2: number;
   readonly weight: number;
-  readonly title: string;
 }
 
 function NetworkDiagram({
@@ -194,7 +216,6 @@ function NetworkDiagram({
         x2: to.x,
         y2: to.y,
         weight,
-        title: `Input ${i + 1} → Hidden neuron ${j + 1}: weight ${fmtSigned(weight, 4)}`,
       });
     });
   });
@@ -212,7 +233,6 @@ function NetworkDiagram({
         x2: to.x,
         y2: to.y,
         weight,
-        title: `Hidden neuron ${i + 1} → Output neuron ${j + 1}: weight ${fmtSigned(weight, 4)}`,
       });
     });
   });
@@ -223,20 +243,23 @@ function NetworkDiagram({
   const activationOpacity = (value: number): number =>
     Math.min(1, Math.max(0, Math.abs(value))) * 0.34;
 
-  const label = `Network architecture diagram: ${network.inputDim} input units, ${network.hiddenDim} hidden units with ${network.activation} activation, and ${network.outputDim} output units, fully connected between adjacent layers. Current epoch ${epoch}; layer view ${stage}. Edge thickness shows weight magnitude; jade edges are positive and orange edges are negative. Hidden and output neurons are focusable; every weight is listed in the tables below.`;
+  const inputRange = unitRange('input', network.inputDim);
+  const hiddenRange = unitRange('hidden', network.hiddenDim);
+  const outputRange = unitRange('output', network.outputDim);
+  const label = `Network architecture diagram: ${network.inputDim} input ${unitWord(network.inputDim)} (${inputRange}), ${network.hiddenDim} hidden ${unitWord(network.hiddenDim)} (${hiddenRange}) with ${network.activation} activation, and ${network.outputDim} output ${unitWord(network.outputDim)} (${outputRange}), fully connected between adjacent layers. Node IDs: I = input, H = hidden, O = output. Current epoch ${epoch}; layer view ${stage}. Edge thickness shows weight magnitude; jade edges are positive and orange edges are negative. Hidden and output neurons are focusable buttons; every weight is listed in the tables below.`;
 
-  const selectNodeFromKey = (event: KeyboardEvent<SVGGElement>, selection: NodeSelection) => {
+  const activateNodeFromKey = (event: KeyboardEvent<SVGGElement>, activate: () => void) => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      onSelectNode(selection);
+      activate();
     }
   };
 
   const renderNode = (
     key: string,
+    unitId: string,
     cx: number,
     cy: number,
-    labelText: string,
     valueText: string,
     fill: string,
     fillOpacity: number,
@@ -247,6 +270,8 @@ function NetworkDiagram({
   ) => (
     <g
       key={key}
+      data-testid={`np-node-${unitId.toLowerCase()}`}
+      data-unit-id={unitId}
       role={interactive ? 'button' : undefined}
       tabIndex={interactive ? 0 : undefined}
       aria-label={interactive ? ariaLabel : undefined}
@@ -254,9 +279,8 @@ function NetworkDiagram({
       className={interactive ? 'cursor-pointer outline-none focus-visible:opacity-100' : undefined}
       onClick={interactive ? onSelect : undefined}
       onFocus={interactive ? onSelect : undefined}
-      onKeyDown={interactive && onSelect ? (event) => selectNodeFromKey(event, { layer: key.startsWith('h') ? 'hidden' : 'output', index: Number(key.split('-')[1]) }) : undefined}
+      onKeyDown={interactive && onSelect ? (event) => activateNodeFromKey(event, onSelect) : undefined}
     >
-      <title>{`${ariaLabel}. ${interactive ? 'Select to inspect weighted inputs.' : ''}`}</title>
       <circle
         cx={cx}
         cy={cy}
@@ -267,8 +291,9 @@ function NetworkDiagram({
         strokeWidth={isSelected ? 2.8 : 1.3}
       />
       <text x={cx} y={cy + 4} textAnchor="middle" className={NODE_LABEL}>
-        {labelText}
+        {unitId}
       </text>
+      {' '}
       <text x={cx} y={cy + radius + 15} textAnchor="middle" className={NODE_VALUE}>
         {valueText}
       </text>
@@ -277,7 +302,7 @@ function NetworkDiagram({
 
   return (
     <div>
-      <div className="overflow-x-auto rounded-sm border border-line bg-paper">
+      <div tabIndex={0} role="group" aria-label="Scrollable network architecture diagram" className="overflow-x-auto rounded-sm border border-line bg-paper">
         <svg
           data-testid="np-network-svg"
           role="group"
@@ -286,13 +311,13 @@ function NetworkDiagram({
           className="block h-auto w-full min-w-[580px]"
         >
           <text x={xs.input} y={24} textAnchor="middle" className={AXIS_LABEL}>
-            Input layer ({network.inputDim})
+            Input layer ({network.inputDim}) · {inputRange}
           </text>
           <text x={xs.hidden} y={24} textAnchor="middle" className={AXIS_LABEL}>
-            Hidden layer ({network.hiddenDim}) · {network.activation}
+            Hidden layer ({network.hiddenDim}) · {network.activation} · {hiddenRange}
           </text>
           <text x={xs.output} y={24} textAnchor="middle" className={AXIS_LABEL}>
-            Output layer ({network.outputDim})
+            Output layer ({network.outputDim}) · {outputRange}
           </text>
 
           {edges.map((edge) => {
@@ -305,8 +330,13 @@ function NetworkDiagram({
                 : (selectedNode.layer === 'hidden' && selectedNode.index === edge.from) ||
                   (selectedNode.layer === 'output' && selectedNode.index === edge.to));
             return (
-              <g key={edge.id} onPointerEnter={() => onHoverConnection(edge.id)}>
-                <title>{edge.title}</title>
+              <g
+                key={edge.id}
+                data-testid={`np-edge-${edge.id}`}
+                data-selected={selected ? 'true' : 'false'}
+                aria-hidden="true"
+                onPointerEnter={() => onHoverConnection(edge.id)}
+              >
                 <line
                   x1={edge.x1}
                   y1={edge.y1}
@@ -332,32 +362,35 @@ function NetworkDiagram({
             const value = inputs[index];
             return renderNode(
               `input-${index}`,
+              unitCode('input', index),
               position.x,
               position.y,
-              String(index + 1),
-              Number.isFinite(value) ? fmt(value as number, 2) : '—',
+              Number.isFinite(value) ? `x ${fmt(value as number, 2)}` : 'x —',
               'var(--jade-wash)',
               0.85,
               false,
               false,
-              `Input ${index + 1}${Number.isFinite(value) ? `, value ${fmt(value as number, 3)}` : ', no finite value'}`,
+              '',
             );
           })}
 
           {hiddenPositions.map((position, index) => {
             const value = showHidden && inspection ? (inspection.hiddenActivation[index] as number) : null;
             const selected = selectedNode?.layer === 'hidden' && selectedNode.index === index;
+            const code = unitCode('hidden', index);
+            const valueText = value !== null ? `a ${fmt(value, 2)}` : 'a —';
+            const activationNote = value !== null ? `activation ${fmt(value, 4)}` : 'activation not yet revealed';
             return renderNode(
               `h-${index}`,
+              code,
               position.x,
               position.y,
-              String(index + 1),
-              value !== null ? `a ${fmt(value, 2)}` : 'a —',
+              valueText,
               value !== null ? activationColor(value) : 'var(--paper-raised)',
               value !== null ? activationOpacity(value) : 0.9,
               selected,
               true,
-              `Hidden neuron ${index + 1}${value !== null ? `, activation ${fmt(value, 4)}` : ', activation not yet revealed'}`,
+              `${code} ${valueText}; ${unitName('hidden', index)}, ${activationNote}`,
               () => onSelectNode({ layer: 'hidden', index }),
             );
           })}
@@ -365,17 +398,20 @@ function NetworkDiagram({
           {outputPositions.map((position, index) => {
             const value = showOutput && inspection ? (inspection.outputActivation[index] as number) : null;
             const selected = selectedNode?.layer === 'output' && selectedNode.index === index;
+            const code = unitCode('output', index);
+            const valueText = value !== null ? `a ${fmt(value, 2)}` : 'a —';
+            const activationNote = value !== null ? `activation ${fmt(value, 4)}` : 'activation not yet revealed';
             return renderNode(
               `o-${index}`,
+              code,
               position.x,
               position.y,
-              String(index + 1),
-              value !== null ? `a ${fmt(value, 2)}` : 'a —',
+              valueText,
               value !== null ? activationColor(value) : 'var(--paper-raised)',
               value !== null ? activationOpacity(value) : 0.9,
               selected,
               true,
-              `Output neuron ${index + 1}${value !== null ? `, activation ${fmt(value, 4)}` : ', activation not yet revealed'}`,
+              `${code} ${valueText}; ${unitName('output', index)}, ${activationNote}`,
               () => onSelectNode({ layer: 'output', index }),
             );
           })}
@@ -396,6 +432,7 @@ function NetworkDiagram({
         </span>
         <span>Thicker line = larger |w|</span>
         <span>Node fill = sign of revealed activation, opacity = |a|</span>
+        <span>Node IDs: I input · H hidden · O output</span>
       </div>
     </div>
   );
@@ -421,7 +458,7 @@ function LayerResultTable({
   return (
     <div className="mt-4 first:mt-0">
       <h3 className="font-display text-xl leading-tight text-ink">{title}</h3>
-      <div className="mt-2 overflow-x-auto rounded-sm border border-line">
+      <div tabIndex={0} role="region" aria-label={`Scrollable ${title} table`} className="mt-2 overflow-x-auto rounded-sm border border-line">
         <table data-testid={testId} className="w-full min-w-[680px] border-collapse text-left text-xs">
           <caption className="sr-only">{caption}</caption>
           <thead className="bg-raised">
@@ -601,7 +638,7 @@ export function NetworkPlayground() {
       row.forEach((weight, i) => {
         list.push({
           id: `h-${j}-${i}`,
-          label: `Input ${i + 1} → Hidden neuron ${j + 1}`,
+          label: `Input neuron ${unitCode('input', i)} → Hidden neuron ${unitCode('hidden', j)}`,
           weight,
           gradient: lastStep ? (lastStep.gradients.hidden.weights[j]?.[i] ?? null) : null,
           update: lastStep ? (lastStep.weightUpdates.hidden.weights[j]?.[i] ?? null) : null,
@@ -612,7 +649,7 @@ export function NetworkPlayground() {
       row.forEach((weight, i) => {
         list.push({
           id: `o-${j}-${i}`,
-          label: `Hidden neuron ${i + 1} → Output neuron ${j + 1}`,
+          label: `Hidden neuron ${unitCode('hidden', i)} → Output neuron ${unitCode('output', j)}`,
           weight,
           gradient: lastStep ? (lastStep.gradients.output.weights[j]?.[i] ?? null) : null,
           update: lastStep ? (lastStep.weightUpdates.output.weights[j]?.[i] ?? null) : null,
@@ -1008,12 +1045,12 @@ export function NetworkPlayground() {
         ? session.network.hidden.biases[selectedNode.index] ?? 0
         : session.network.output.biases[selectedNode.index] ?? 0
       : 0;
-  const selectedSourceLabel = selectedNode?.layer === 'hidden' ? 'x' : 'h';
+  const selectedSourceLabel = selectedNode?.layer === 'hidden' ? 'I' : 'H';
 
   const handleSelectNode = (selection: NodeSelection) => {
     setSelectedNode(selection);
     setStatusMessage(
-      `Inspecting ${selection.layer === 'hidden' ? 'hidden' : 'output'} neuron ${selection.index + 1}. Its bias and connection weights are shown from the current network; weighted inputs and activation are shown when that layer is revealed.`,
+      `Inspecting ${unitName(selection.layer, selection.index).replace(/^Hidden/, 'hidden').replace(/^Output/, 'output')}. Its bias and connection weights are shown from the current network; weighted inputs and activation are shown when that layer is revealed.`,
     );
   };
 
@@ -1423,12 +1460,12 @@ export function NetworkPlayground() {
                         >
                           {Array.from({ length: session.network.hiddenDim }, (_, index) => (
                             <option key={`h-${index}`} value={`hidden:${index}`}>
-                              Hidden neuron {index + 1}
+                              Hidden neuron {unitCode('hidden', index)}
                             </option>
                           ))}
                           {Array.from({ length: session.network.outputDim }, (_, index) => (
                             <option key={`o-${index}`} value={`output:${index}`}>
-                              Output neuron {index + 1}
+                              Output neuron {unitCode('output', index)}
                             </option>
                           ))}
                         </select>
@@ -1436,9 +1473,9 @@ export function NetworkPlayground() {
                       {selectedNode ? (
                         <>
                           <h3 data-testid="np-node-title" className="mt-2 font-display text-lg leading-tight text-ink">
-                            {selectedNode.layer === 'hidden' ? 'Hidden' : 'Output'} neuron {selectedNode.index + 1}
+                            {unitName(selectedNode.layer, selectedNode.index)}
                           </h3>
-                          <div className="mt-2 overflow-x-auto rounded-sm border border-line">
+                          <div tabIndex={0} role="region" aria-label="Scrollable selected neuron connection table" className="mt-2 overflow-x-auto rounded-sm border border-line">
                             <table data-testid="np-node-detail-table" className="w-full min-w-[380px] border-collapse text-left text-[11px]">
                               <caption className="sr-only">
                                 Incoming connections, weights, source values, and contributions for the selected neuron
@@ -1647,43 +1684,51 @@ export function NetworkPlayground() {
                 <dl className="grid grid-cols-2 gap-px bg-line sm:grid-cols-4">
                   <div className="min-w-0 bg-raised px-4 py-3.5">
                     <dt className="label-mono text-muted">Epoch / target</dt>
-                    <dd data-testid="np-epoch" className="mt-2 font-mono text-[1.5rem] leading-none text-ink">
-                      {epoch} <span className="text-xs text-muted">/ {params.epochs}</span>
+                    <dd className="mt-2 text-ink">
+                      <span data-testid="np-epoch" className="block font-mono text-[1.5rem] leading-none">
+                        {epoch} <span className="text-xs text-muted">/ {params.epochs}</span>
+                      </span>
+                      <span className="mt-1.5 block text-[11px] leading-snug text-muted">Full-batch updates applied</span>
                     </dd>
-                    <p className="mt-1.5 text-[11px] leading-snug text-muted">Full-batch updates applied</p>
                   </div>
                   <div className="min-w-0 bg-raised px-4 py-3.5">
                     <dt className="label-mono text-muted">Current loss L</dt>
-                    <dd data-testid="np-current-loss" className="mt-2 break-words font-mono text-[1.35rem] leading-none text-ink">
-                      {currentLoss !== null && Number.isFinite(currentLoss) ? fmt(currentLoss, 6) : '—'}
+                    <dd className="mt-2 text-ink">
+                      <span data-testid="np-current-loss" className="block break-words font-mono text-[1.35rem] leading-none">
+                        {currentLoss !== null && Number.isFinite(currentLoss) ? fmt(currentLoss, 6) : '—'}
+                      </span>
+                      <span className="mt-1.5 block text-[11px] leading-snug text-muted">
+                        Epoch 0 initial loss {fmt(initialLoss, 6)}
+                      </span>
                     </dd>
-                    <p className="mt-1.5 text-[11px] leading-snug text-muted">
-                      Epoch 0 initial loss {fmt(initialLoss, 6)}
-                    </p>
                   </div>
                   <div className="min-w-0 bg-raised px-4 py-3.5">
                     <dt className="label-mono text-muted">Last one-epoch step</dt>
-                    <dd className="mt-2 break-words font-mono text-[1.35rem] leading-none text-ink">
-                      {lastRunInfo
-                        ? `${lastRunInfo.epochs} epochs`
-                        : lastStep
-                          ? `${fmtSigned(lastStep.lossAfter - lastStep.lossBefore, 5)}`
-                          : '—'}
+                    <dd className="mt-2 text-ink">
+                      <span className="block break-words font-mono text-[1.35rem] leading-none">
+                        {lastRunInfo
+                          ? `${lastRunInfo.epochs} epochs`
+                          : lastStep
+                            ? `${fmtSigned(lastStep.lossAfter - lastStep.lossBefore, 5)}`
+                            : '—'}
+                      </span>
+                      <span className="mt-1.5 block text-[11px] leading-snug text-muted">
+                        {lastRunInfo
+                          ? `Loss ${fmt(lastRunInfo.lossBefore, 5)} → ${fmt(lastRunInfo.lossAfter, 5)}`
+                          : lastStep
+                            ? `Loss ${fmt(lastStep.lossBefore, 5)} → ${fmt(lastStep.lossAfter, 5)}`
+                            : 'Train 1 epoch to record gradients'}
+                      </span>
                     </dd>
-                    <p className="mt-1.5 text-[11px] leading-snug text-muted">
-                      {lastRunInfo
-                        ? `Loss ${fmt(lastRunInfo.lossBefore, 5)} → ${fmt(lastRunInfo.lossAfter, 5)}`
-                        : lastStep
-                          ? `Loss ${fmt(lastStep.lossBefore, 5)} → ${fmt(lastStep.lossAfter, 5)}`
-                          : 'Train 1 epoch to record gradients'}
-                    </p>
                   </div>
                   <div className="min-w-0 bg-raised px-4 py-3.5">
                     <dt className="label-mono text-muted">Parameters</dt>
-                    <dd className="mt-2 font-mono text-[1.5rem] leading-none text-ink">
-                      {params.inputDim * params.hiddenDim + params.hiddenDim + params.hiddenDim * params.outputDim + params.outputDim}
+                    <dd className="mt-2 text-ink">
+                      <span className="block font-mono text-[1.5rem] leading-none">
+                        {params.inputDim * params.hiddenDim + params.hiddenDim + params.hiddenDim * params.outputDim + params.outputDim}
+                      </span>
+                      <span className="mt-1.5 block text-[11px] leading-snug text-muted">Weights + biases updated by gradient descent</span>
                     </dd>
-                    <p className="mt-1.5 text-[11px] leading-snug text-muted">Weights + biases updated by gradient descent</p>
                   </div>
                 </dl>
 
@@ -1719,7 +1764,7 @@ export function NetworkPlayground() {
                         Gradients below were evaluated at the pre-update weights; updates are the actual
                         change applied (Δw = −η·∂L/∂w; for biases too).
                       </p>
-                      <div className="mt-2.5 overflow-x-auto rounded-sm border border-line">
+                      <div tabIndex={0} role="region" aria-label="Scrollable gradient and weight update table" className="mt-2.5 overflow-x-auto rounded-sm border border-line">
                         <table data-testid="np-gradient-table" className="w-full min-w-[660px] border-collapse text-left text-[11px]">
                           <caption className="sr-only">
                             Full-batch gradient, update, and weight before and after for every parameter in the last one-epoch step
@@ -1786,7 +1831,7 @@ export function NetworkPlayground() {
                     </div>
                   </div>
                   {selectedSnapshot ? (
-                    <div className="mt-2.5 overflow-x-auto rounded-sm border border-line">
+                    <div tabIndex={0} role="region" aria-label="Scrollable weight snapshot table" className="mt-2.5 overflow-x-auto rounded-sm border border-line">
                       <table data-testid="np-snapshot-table" className="w-full min-w-[560px] border-collapse text-left text-[11px]">
                         <caption className="sr-only">
                           Actual connection weights and biases at epoch 0 and at the selected snapshot epoch

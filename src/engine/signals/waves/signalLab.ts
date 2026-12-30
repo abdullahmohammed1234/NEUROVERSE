@@ -49,6 +49,9 @@ export const SIGNAL_LAB_COMPONENTS_MIN = 1;
 export const SIGNAL_LAB_COMPONENTS_MAX = 3;
 export const SIGNAL_LAB_MAX_SEED = 4294967295;
 export const SIGNAL_LAB_MAX_NAME_LENGTH = 40;
+export const SIGNAL_LAB_MAX_METADATA_LENGTH = 160;
+/** Cross-correlation is evaluated for lags up to this fraction of the record length. */
+export const SIGNAL_LAB_MAX_LAG_FRACTION = 0.5;
 export const SIGNAL_LAB_MIN_MIX_WEIGHT = -2;
 export const SIGNAL_LAB_MAX_MIX_WEIGHT = 2;
 export const SIGNAL_LAB_SYNTHETIC_LABEL =
@@ -65,6 +68,8 @@ export interface SignalComponent {
 export interface SignalChannelConfig {
   readonly id: string;
   readonly name: string;
+  /** Optional short channel note (for example a synthetic source label), ≤160 characters. */
+  readonly metadata?: string;
   readonly components: readonly SignalComponent[];
   readonly noiseLevelMv: number;
   readonly seed: number;
@@ -112,6 +117,8 @@ export interface SignalAnalysis {
 export interface SignalChannelResult {
   readonly id: string;
   readonly name: string;
+  /** Channel metadata note; empty string when none was configured. */
+  readonly metadata: string;
   readonly components: readonly SignalComponent[];
   readonly noiseLevelMv: number;
   readonly seedUsed: number | null;
@@ -141,6 +148,24 @@ export interface ChannelComparison {
   /** Root-mean-square of the sample-wise difference between analysed signals, mV. */
   readonly rmsDifferenceMv: number;
   readonly maxAbsDifferenceMv: number;
+}
+
+export interface CrossCorrelationResult {
+  readonly aId: string;
+  readonly bId: string;
+  readonly aName: string;
+  readonly bName: string;
+  /** Largest lag magnitude evaluated, in samples (half the record length). */
+  readonly maxLagSamples: number;
+  /** Lag of the largest |coefficient|; positive means channel B follows channel A. */
+  readonly bestLagSamples: number;
+  readonly bestLagS: number;
+  /** Mean-centred normalized cross-correlation at the best lag; null for a zero-variance signal. */
+  readonly coefficientAtBestLag: number | null;
+  /** Mean-centred normalized cross-correlation at zero lag; null for a zero-variance signal. */
+  readonly zeroLagCoefficient: number | null;
+  readonly method: string;
+  readonly note: string;
 }
 
 export interface FftComponent {
@@ -195,6 +220,8 @@ export interface SignalLabResult {
   readonly channels: readonly SignalChannelResult[];
   readonly mix: SignalMixResult;
   readonly comparisons: readonly ChannelComparison[];
+  /** Pairwise mean-centred normalized cross-correlation over ±50% of the record length. */
+  readonly crossCorrelations: readonly CrossCorrelationResult[];
   readonly noiseExperiment: readonly NoiseExperimentRow[];
   readonly eventRelated: EventRelatedResult;
 }
@@ -377,6 +404,16 @@ export function validateSignalLabConfig(config: SignalLabConfig): ValidationResu
             `Channel ${channelIndex + 1} name must be at most ${SIGNAL_LAB_MAX_NAME_LENGTH} characters.`,
           ),
         );
+      }
+      if (channel.metadata !== undefined) {
+        if (typeof channel.metadata !== 'string' || channel.metadata.length > SIGNAL_LAB_MAX_METADATA_LENGTH) {
+          issues.push(
+            validationIssue(
+              `${prefix}.metadata`,
+              `Channel ${channelIndex + 1} metadata must be text of at most ${SIGNAL_LAB_MAX_METADATA_LENGTH} characters.`,
+            ),
+          );
+        }
       }
 
       const components = channel.components;
@@ -648,6 +685,94 @@ export function compareSignalChannels(channels: readonly SignalChannelResult[]):
   return comparisons;
 }
 
+export const CROSS_CORRELATION_METHOD =
+  'Mean-centred normalized cross-correlation (Pearson-type coefficient) computed for integer lags from −L to +L, where L = floor(N/2) so every lag uses at least 50% overlap. The reported lag is the lag with the largest |coefficient| (ties prefer the smaller |lag|, then the negative lag). Positive lag means channel B follows channel A.';
+
+/**
+ * Pairwise temporal relationship between analysed channel signals.
+ * The coefficient at a lag uses the overlapping samples without renormalising
+ * for overlap length; it is a descriptive similarity measure for synthetic
+ * signals, not a test of physiological connectivity or directionality.
+ */
+export function computeCrossCorrelations(
+  channels: readonly SignalChannelResult[],
+  sampleRateHz: number,
+): CrossCorrelationResult[] {
+  const results: CrossCorrelationResult[] = [];
+  for (let i = 0; i < channels.length; i += 1) {
+    for (let j = i + 1; j < channels.length; j += 1) {
+      const a = channels[i] as SignalChannelResult;
+      const b = channels[j] as SignalChannelResult;
+      const n = Math.min(a.signalMv.length, b.signalMv.length);
+      const maxLagSamples = Math.floor(n * SIGNAL_LAB_MAX_LAG_FRACTION);
+      let meanA = 0;
+      let meanB = 0;
+      for (let index = 0; index < n; index += 1) {
+        meanA += a.signalMv[index] as number;
+        meanB += b.signalMv[index] as number;
+      }
+      meanA = n > 0 ? meanA / n : 0;
+      meanB = n > 0 ? meanB / n : 0;
+      let sumA = 0;
+      let sumB = 0;
+      for (let index = 0; index < n; index += 1) {
+        const da = (a.signalMv[index] as number) - meanA;
+        const db = (b.signalMv[index] as number) - meanB;
+        sumA += da * da;
+        sumB += db * db;
+      }
+      const denominator = Math.sqrt(sumA * sumB);
+      const zeroVariance = n < 2 || denominator <= 1e-24;
+      let bestLag = 0;
+      let bestCoefficient: number | null = zeroVariance ? null : 0;
+      let zeroLagCoefficient: number | null = zeroVariance ? null : 0;
+      if (!zeroVariance) {
+        for (let lag = -maxLagSamples; lag <= maxLagSamples; lag += 1) {
+          let products = 0;
+          for (let index = 0; index < n; index += 1) {
+            const other = index + lag;
+            if (other < 0 || other >= n) continue;
+            products += ((a.signalMv[index] as number) - meanA) * ((b.signalMv[other] as number) - meanB);
+          }
+          const coefficient = products / denominator;
+          if (lag === 0) zeroLagCoefficient = coefficient;
+          if (bestCoefficient === null) {
+            bestCoefficient = coefficient;
+            bestLag = lag;
+            continue;
+          }
+          const abs = Math.abs(coefficient);
+          const bestAbs = Math.abs(bestCoefficient);
+          if (
+            abs > bestAbs + 1e-12 ||
+            (Math.abs(abs - bestAbs) <= 1e-12 &&
+              (Math.abs(lag) < Math.abs(bestLag) || (Math.abs(lag) === Math.abs(bestLag) && lag < bestLag)))
+          ) {
+            bestCoefficient = coefficient;
+            bestLag = lag;
+          }
+        }
+      }
+      results.push({
+        aId: a.id,
+        bId: b.id,
+        aName: a.name,
+        bName: b.name,
+        maxLagSamples,
+        bestLagSamples: zeroVariance ? 0 : bestLag,
+        bestLagS: zeroVariance ? 0 : bestLag / sampleRateHz,
+        coefficientAtBestLag: bestCoefficient,
+        zeroLagCoefficient,
+        method: CROSS_CORRELATION_METHOD,
+        note: zeroVariance
+          ? 'Cross-correlation is undefined because at least one signal has zero variance.'
+          : 'Descriptive temporal similarity of these synthetic analysed signals; not evidence of a biological connection or direction.',
+      });
+    }
+  }
+  return results;
+}
+
 /**
  * Seeded noise experiment on one channel: compare noisy realisations with the
  * same configuration at σ = 0. Noise comes only from the existing WAVES
@@ -805,6 +930,7 @@ export function runSignalLab(config: SignalLabConfig): SignalLabResult {
     return {
       id: channel.id,
       name: channel.name,
+      metadata: channel.metadata ?? '',
       components: cloneComponents(channel.components),
       noiseLevelMv: channel.noiseLevelMv,
       seedUsed: generated.seedUsed,
@@ -858,6 +984,7 @@ export function runSignalLab(config: SignalLabConfig): SignalLabResult {
     channels,
     mix,
     comparisons: compareSignalChannels(channels),
+    crossCorrelations: computeCrossCorrelations(channels, snapshot.sampleRateHz),
     noiseExperiment,
     eventRelated,
   };

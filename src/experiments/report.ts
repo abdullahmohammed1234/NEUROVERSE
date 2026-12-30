@@ -1,5 +1,6 @@
 import { getReference } from '@/research/referenceRegistry';
 import { formatDecimal } from '@/utils/format';
+import { markdownTable } from '@/utils/markdownTable';
 import { getExperimentAdapter } from './catalog';
 import type { ChartSeries, ExperimentOutput, ExperimentRecord } from './types';
 import type { SimulationParameters } from '@/engine/core';
@@ -29,25 +30,12 @@ export interface ExperimentReport {
   readonly markdown: string;
 }
 
-function escapeCell(value: string): string {
-  return value.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
-}
-
 function displayValue(value: unknown): string {
   if (typeof value === 'number') return formatDecimal(value, 6);
   if (Array.isArray(value)) return `[${value.map((item) => displayValue(item)).join(', ')}]`;
   if (typeof value === 'string' || typeof value === 'boolean') return String(value);
   if (value === null || value === undefined) return 'Not available';
   return JSON.stringify(value);
-}
-
-function table(headers: readonly string[], rows: readonly (readonly string[])[]): string {
-  const lines = [
-    `| ${headers.join(' | ')} |`,
-    `| ${headers.map(() => '---').join(' | ')} |`,
-    ...rows.map((row) => `| ${row.map(escapeCell).join(' | ')} |`),
-  ];
-  return lines.join('\n');
 }
 
 function samplePoints(steps: readonly { x: number; y: number }[], maxRows = 10): { x: number; y: number }[] {
@@ -155,7 +143,7 @@ export function buildExperimentReport(record: ExperimentRecord, generatedAt = ne
 
   lines.push('## A. Experiment identity');
   lines.push('');
-  lines.push(table(
+  lines.push(markdownTable(
     ['Field', 'Value'],
     [
       ['Title', record.title],
@@ -177,7 +165,7 @@ export function buildExperimentReport(record: ExperimentRecord, generatedAt = ne
 
   lines.push('## B. Model information');
   lines.push('');
-  lines.push(table(
+  lines.push(markdownTable(
     ['Field', 'Value'],
     [
       ['Laboratory', adapter?.laboratoryName ?? record.laboratoryId],
@@ -197,7 +185,7 @@ export function buildExperimentReport(record: ExperimentRecord, generatedAt = ne
   lines.push('### Model parameters');
   lines.push('');
   if (parameters && parameters.length > 0) {
-    lines.push(table(
+    lines.push(markdownTable(
       ['Parameter', 'Key', 'Value', 'Unit'],
       parameters.map((spec) => [
         spec.label,
@@ -207,7 +195,7 @@ export function buildExperimentReport(record: ExperimentRecord, generatedAt = ne
       ]),
     ));
   } else {
-    lines.push(table(
+    lines.push(markdownTable(
       ['Parameter key', 'Value'],
       Object.entries(record.parameters).map(([key, value]) => [key, displayValue(value)]),
     ));
@@ -217,14 +205,14 @@ export function buildExperimentReport(record: ExperimentRecord, generatedAt = ne
   lines.push('');
   const initialEntries = Object.entries(record.initialConditions);
   if (initialEntries.length > 0) {
-    lines.push(table(['Condition', 'Value'], initialEntries.map(([key, value]) => [key, displayValue(value)])));
+    lines.push(markdownTable(['Condition', 'Value'], initialEntries.map(([key, value]) => [key, displayValue(value)])));
   } else {
     lines.push('No initial conditions were recorded for this model.');
   }
   lines.push('');
   lines.push('### Numerical settings and randomness');
   lines.push('');
-  lines.push(table(
+  lines.push(markdownTable(
     ['Setting', 'Value'],
     [
       ['Timestep (dt)', `${displayValue(record.settings.dt)} ${record.settings.unit}`],
@@ -249,7 +237,7 @@ export function buildExperimentReport(record: ExperimentRecord, generatedAt = ne
   if (metrics.length > 0) {
     lines.push('### Summary metrics');
     lines.push('');
-    lines.push(table(['Metric', 'Value'], metrics.map((metric) => [metric.label, metric.value])));
+    lines.push(markdownTable(['Metric', 'Value'], metrics.map((metric) => [metric.label, metric.value])));
     lines.push('');
   } else {
     lines.push('No summary metric formatter is available for this record in this build; the stored summary is included in the JSON experiment export.');
@@ -269,7 +257,7 @@ export function buildExperimentReport(record: ExperimentRecord, generatedAt = ne
       lines.push(`${series.yLabel} against ${series.xLabel}. Stored display points: ${series.points.length}.${series.note ? ` ${series.note}` : ''}`);
       lines.push('');
       if (series.points.length > 0) {
-        lines.push(table(
+        lines.push(markdownTable(
           [series.xLabel, series.yLabel],
           samplePoints(series.points).map((point) => [formatDecimal(point.x, 4), formatDecimal(point.y, 6)]),
         ));

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { PREFERENCES_STORAGE_KEY, type ThemePreference } from '@/services/theme';
+import { createSafeStateStorage } from '@/stores/storageStatus';
 
 interface PreferencesState {
   theme: ThemePreference;
@@ -19,7 +20,7 @@ export const usePreferencesStore = create<PreferencesState>()(
     }),
     {
       name: PREFERENCES_STORAGE_KEY,
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => createSafeStateStorage()),
       partialize: (state) => ({ theme: state.theme }),
       version: 0,
     },

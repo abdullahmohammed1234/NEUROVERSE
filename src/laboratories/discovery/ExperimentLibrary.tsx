@@ -9,6 +9,7 @@ import { compareExperiments } from '@/experiments/compare';
 import { exportExperimentJson, MAX_IMPORT_CHARS, MAX_SAVED_EXPERIMENTS, parseExperimentImport } from '@/experiments/importExport';
 import type { ExperimentRecord } from '@/experiments/types';
 import { getLaboratory } from '@/laboratories/registry';
+import { useAlertDialogFocus } from '@/hooks/useAlertDialogFocus';
 import { useExperimentLibraryStore } from '@/stores/experimentLibraryStore';
 import { formatDecimal } from '@/utils/format';
 import { formatDateShort } from './DiscoveryBits';
@@ -91,6 +92,7 @@ export function ExperimentLibrary({ onOpenReport, onDuplicateConfig, onGoStudio 
   const [importErrors, setImportErrors] = useState<string[]>([]);
   const [importWarnings, setImportWarnings] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const deleteDialogRef = useAlertDialogFocus(pendingDeleteId !== null, () => setPendingDeleteId(null));
 
   const labs = useMemo(() => {
     const map = new Map<string, string>();
@@ -629,7 +631,7 @@ export function ExperimentLibrary({ onOpenReport, onDuplicateConfig, onGoStudio 
                   ) : null}
 
                   {pendingDelete ? (
-                    <div role="alertdialog" aria-label={`Confirm delete ${record.title}`} className="mt-3 rounded-sm border border-danger/50 bg-danger-wash px-3.5 py-3" data-testid="delete-confirmation">
+                    <div ref={deleteDialogRef} role="alertdialog" aria-label={`Confirm delete ${record.title}`} tabIndex={-1} className="mt-3 rounded-sm border border-danger/50 bg-danger-wash px-3.5 py-3 outline-none" data-testid="delete-confirmation">
                       <p className="text-sm leading-relaxed text-danger">
                         Delete “{record.title}” from the local experiment library? This removes the saved experiment record and its report from this browser. Per-lab run history is not affected.
                       </p>
@@ -637,7 +639,7 @@ export function ExperimentLibrary({ onOpenReport, onDuplicateConfig, onGoStudio 
                         <Button variant="primary" size="sm" onClick={() => handleDelete(record.id)} data-testid="confirm-delete">
                           Confirm delete
                         </Button>
-                        <Button variant="secondary" size="sm" onClick={() => setPendingDeleteId(null)}>
+                        <Button variant="secondary" size="sm" onClick={() => setPendingDeleteId(null)} data-autofocus data-testid="cancel-delete">
                           Cancel
                         </Button>
                       </div>

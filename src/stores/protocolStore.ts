@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist, type PersistStorage } from 'zustand/middleware';
+import { readStorageItem, removeStorageItem, writeStorageJson } from '@/stores/storageStatus';
 import {
   MAX_SAVED_PROTOCOLS,
   PROTOCOL_SCHEMA_VERSION,
@@ -108,9 +109,8 @@ export function sanitizeStoredProtocols(raw: unknown): ExperimentProtocol[] {
 function createSafeStorage(): PersistStorage<PersistedProtocols> {
   return {
     getItem: (name) => {
-      if (typeof localStorage === 'undefined') return null;
       try {
-        const raw = localStorage.getItem(name);
+        const raw = readStorageItem(name);
         if (!raw) return null;
         const parsed: unknown = JSON.parse(raw);
         if (!isObject(parsed)) return null;
@@ -123,20 +123,10 @@ function createSafeStorage(): PersistStorage<PersistedProtocols> {
       }
     },
     setItem: (name, value) => {
-      if (typeof localStorage === 'undefined') return;
-      try {
-        localStorage.setItem(name, JSON.stringify(value));
-      } catch {
-        // The in-memory protocol library remains usable when storage is blocked.
-      }
+      writeStorageJson(name, value);
     },
     removeItem: (name) => {
-      if (typeof localStorage === 'undefined') return;
-      try {
-        localStorage.removeItem(name);
-      } catch {
-        // Ignore storage failures.
-      }
+      removeStorageItem(name);
     },
   };
 }

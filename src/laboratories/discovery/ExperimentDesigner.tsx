@@ -16,6 +16,7 @@ import {
   type ProtocolDraft,
 } from '@/experiments/protocol';
 import { getExperimentAdapter } from '@/experiments/catalog';
+import { useAlertDialogFocus } from '@/hooks/useAlertDialogFocus';
 import { useProtocolStore } from '@/stores/protocolStore';
 import type { ExperimentDraft } from '@/experiments/types';
 import { formatDateShort } from './DiscoveryBits';
@@ -82,6 +83,7 @@ export function ExperimentDesigner({ onUseInStudio }: ExperimentDesignerProps) {
   const [loadedId, setLoadedId] = useState<string | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [status, setStatus] = useState('Complete the planning fields. A protocol describes a plan and contains no results.');
+  const deleteDialogRef = useAlertDialogFocus(pendingDeleteId !== null, () => setPendingDeleteId(null));
 
   const adapter = getExperimentAdapter(draft.modelId);
   const validation = validateProtocolDraft(draft);
@@ -346,17 +348,21 @@ export function ExperimentDesigner({ onUseInStudio }: ExperimentDesignerProps) {
                 <li key={protocol.id} className="px-4 py-3" data-testid="protocol-entry">
                   <p className="text-sm font-medium text-ink">{protocol.title}</p>
                   <p className="mt-0.5 break-words font-mono text-[10.5px] text-muted">{protocol.id} · {protocol.modelId} v{protocol.modelVersion} · {formatDateShort(protocol.createdAt)}</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <Button variant="secondary" size="sm" onClick={() => loadProtocol(protocol)} data-testid="load-protocol">Load</Button>
+                    <Button variant="ghost" size="sm" onClick={() => setPendingDeleteId(protocol.id)} data-testid="delete-protocol">Delete</Button>
+                  </div>
                   {pendingDeleteId === protocol.id ? (
-                    <div className="mt-2 flex flex-wrap gap-2" data-testid="protocol-delete-confirmation">
-                      <Button variant="ghost" size="sm" className="text-danger" onClick={() => { removeProtocol(protocol.id); if (loadedId === protocol.id) setLoadedId(null); setPendingDeleteId(null); setStatus(`Deleted protocol ${protocol.id}.`); }}>Confirm delete</Button>
-                      <Button variant="secondary" size="sm" onClick={() => setPendingDeleteId(null)}>Cancel</Button>
+                    <div ref={deleteDialogRef} role="alertdialog" aria-label={`Confirm delete ${protocol.title}`} tabIndex={-1} className="mt-2 rounded-sm border border-danger/50 bg-danger-wash px-3 py-2.5 outline-none" data-testid="protocol-delete-confirmation">
+                      <p className="text-xs leading-relaxed text-danger">
+                        Delete “{protocol.title}” from the local protocol library? Saved experiments, sweeps, and run history are not affected.
+                      </p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <Button variant="ghost" size="sm" className="text-danger" onClick={() => { removeProtocol(protocol.id); if (loadedId === protocol.id) setLoadedId(null); setPendingDeleteId(null); setStatus(`Deleted protocol ${protocol.id}.`); }}>Confirm delete</Button>
+                        <Button variant="secondary" size="sm" onClick={() => setPendingDeleteId(null)} data-autofocus data-testid="cancel-delete-protocol">Cancel</Button>
+                      </div>
                     </div>
-                  ) : (
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      <Button variant="secondary" size="sm" onClick={() => loadProtocol(protocol)} data-testid="load-protocol">Load</Button>
-                      <Button variant="ghost" size="sm" onClick={() => setPendingDeleteId(protocol.id)} data-testid="delete-protocol">Delete</Button>
-                    </div>
-                  )}
+                  ) : null}
                 </li>
               ))}
             </ul>

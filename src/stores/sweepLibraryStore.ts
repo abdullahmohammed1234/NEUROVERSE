@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist, type PersistStorage } from 'zustand/middleware';
+import { readStorageItem, removeStorageItem, writeStorageJson } from '@/stores/storageStatus';
 import {
   MAX_SAVED_SWEEPS,
   registerSweepIds,
@@ -51,9 +52,8 @@ export function migratePersistedSweepLibrary(persisted: unknown): PersistedSweep
 function createSafeStorage(): PersistStorage<PersistedSweepLibrary> {
   return {
     getItem: (name) => {
-      if (typeof localStorage === 'undefined') return null;
       try {
-        const raw = localStorage.getItem(name);
+        const raw = readStorageItem(name);
         if (!raw) return null;
         const parsed: unknown = JSON.parse(raw);
         if (!isRecordObject(parsed)) return null;
@@ -64,20 +64,10 @@ function createSafeStorage(): PersistStorage<PersistedSweepLibrary> {
       }
     },
     setItem: (name, value) => {
-      if (typeof localStorage === 'undefined') return;
-      try {
-        localStorage.setItem(name, JSON.stringify(value));
-      } catch {
-        // Storage may be full or blocked; the in-memory library still works.
-      }
+      writeStorageJson(name, value);
     },
     removeItem: (name) => {
-      if (typeof localStorage === 'undefined') return;
-      try {
-        localStorage.removeItem(name);
-      } catch {
-        // Ignore storage failures.
-      }
+      removeStorageItem(name);
     },
   };
 }

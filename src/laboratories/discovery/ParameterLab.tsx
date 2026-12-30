@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { FigureFrame } from '@/components/ui/FigureFrame';
 import { Icon } from '@/components/ui/Icon';
 import type { SimulationParameterValue } from '@/engine/core';
+import { GridSweepPanel } from './GridSweepPanel';
 import {
   buildParameterValues,
   defaultSweepConfig,
@@ -18,9 +19,15 @@ import {
   listSweepModels,
   MAX_SAVED_SWEEPS,
   MAX_SWEEP_POINTS,
+  MAX_SWEEP_REPLICATES,
   MIN_SWEEP_POINTS,
+  MIN_SWEEP_REPLICATES,
   modelHasSeedParameter,
+  rankSweepSensitivity,
   SENSITIVITY_METHOD_NOTE,
+  SENSITIVITY_RANKING_NOTE,
+  SWEEP_INTERVAL_NOTE,
+  SWEEP_REPLICATE_POLICY_NOTE,
   SweepCancelledError,
   sweepInterpretation,
   validateSweepConfig,
@@ -31,6 +38,7 @@ import {
   type SweepPointResult,
   type SweepRecord,
 } from '@/experiments/sweep';
+import { useAlertDialogFocus } from '@/hooks/useAlertDialogFocus';
 import { useSweepLibraryStore } from '@/stores/sweepLibraryStore';
 import { formatDecimal, formatSigned } from '@/utils/format';
 import { ErrorList, ReviewRow, formatDateShort } from './DiscoveryBits';
@@ -40,6 +48,12 @@ const MODELS = listSweepModels();
 interface ChartSeriesPoint {
   readonly x: number;
   readonly y: number;
+}
+
+interface ChartBandPoint {
+  readonly x: number;
+  readonly lower: number;
+  readonly upper: number;
 }
 
 interface SweepMetricChartProps {
@@ -77,6 +91,10 @@ function SweepMetricChart({ definition, points, precision }: SweepMetricChartPro
 
   const geometry = useMemo(() => {
     if (usable.length === 0) return null;
+    const intervalOf = (point: SweepPointResult) => {
+      const interval = point.statistics?.[definition.id]?.interval;
+      return interval && Number.isFinite(interval.lower) && Number.isFinite(interval.upper) ? interval : null;
+    };
     let minX = Infinity;
     let maxX = -Infinity;
     let minY = Infinity;
@@ -87,6 +105,11 @@ function SweepMetricChart({ definition, points, precision }: SweepMetricChartPro
       maxX = Math.max(maxX, point.parameterValue);
       minY = Math.min(minY, y);
       maxY = Math.max(maxY, y);
+      const interval = intervalOf(point);
+      if (interval) {
+        minY = Math.min(minY, interval.lower);
+        maxY = Math.max(maxY, interval.upper);
+      }
     }
     const [xLow, xHigh] = padded(minX, maxX, 0.04);
     const [yLow, yHigh] = padded(minY, maxY, 0.14);
@@ -119,7 +142,30 @@ function SweepMetricChart({ definition, points, precision }: SweepMetricChartPro
       }
     }
     if (current.length > 0) segments.push(current);
-    return { x, y, segments, minX, maxX, minY, maxY };
+    const bandSegments: ChartBandPoint[][] = [];
+    let currentBand: ChartBandPoint[] = [];
+    for (let index = 0; index < points.length; index += 1) {
+      const point = points[index] as SweepPointResult;
+      const metricValue = point.status === 'completed' ? point.metrics[definition.id] ?? null : null;
+      const interval = metricValue === null ? null : intervalOf(point);
+      if (!interval) {
+        if (currentBand.length > 0) {
+          bandSegments.push(currentBand);
+          currentBand = [];
+        }
+        continue;
+      }
+      const nextBand: ChartBandPoint = { x: point.parameterValue, lower: interval.lower, upper: interval.upper };
+      const previousPoint = points[index - 1];
+      if (currentBand.length > 0 && previousPoint && previousPoint.status === 'completed') {
+        currentBand.push(nextBand);
+      } else {
+        if (currentBand.length > 0) bandSegments.push(currentBand);
+        currentBand = [nextBand];
+      }
+    }
+    if (currentBand.length > 0) bandSegments.push(currentBand);
+    return { x, y, segments, bandSegments, minX, maxX, minY, maxY };
   }, [points, usable, definition.id]);
 
   if (!geometry) {
@@ -136,7 +182,8 @@ function SweepMetricChart({ definition, points, precision }: SweepMetricChartPro
   const plotBottom = CHART_HEIGHT - CHART_MARGIN.bottom;
   const xTicks = geometry.x.ticks(5);
   const yTicks = geometry.y.ticks(5);
-  const readable = `${definition.label} against swept parameter. Actual computed sweep points: ${usable.length} finite of ${points.length} proposed; ${failedCount} failed, ${missingCount} missing. X axis range ${formatDecimal(geometry.minX, precision)} to ${formatDecimal(geometry.maxX, precision)}; Y axis range ${formatDecimal(geometry.minY, 4)} to ${formatDecimal(geometry.maxY, 4)} ${definition.unit}. The line connects adjacent simulated points only and is not interpolated across gaps.`;
+  const bandCount = geometry.bandSegments.filter((band) => band.length >= 2).length;
+  const readable = `${definition.label} against swept parameter. Actual computed sweep points: ${usable.length} finite of ${points.length} proposed; ${failedCount} failed, ${missingCount} missing. X axis range ${formatDecimal(geometry.minX, precision)} to ${formatDecimal(geometry.maxX, precision)}; Y axis range ${formatDecimal(geometry.minY, 4)} to ${formatDecimal(geometry.maxY, 4)} ${definition.unit}. The line connects adjacent simulated points only and is not interpolated across gaps.${bandCount > 0 ? ' Shaded bands show the descriptive 95% t-interval for the mean of completed replicates at adjacent points; they describe simulated run variability only.' : ''}`;
 
   return (
     <div className="min-w-0">
@@ -191,6 +238,21 @@ function SweepMetricChart({ definition, points, precision }: SweepMetricChartPro
           >
             {definition.label} ({definition.unit})
           </text>
+          {geometry.bandSegments
+            .filter((band) => band.length >= 2)
+            .map((band, index) => (
+              <polygon
+                key={`band-${index}`}
+                data-testid={`sweep-band-${definition.id}`}
+                points={[
+                  ...band.map((point) => `${geometry.x(point.x).toFixed(2)},${geometry.y(point.upper).toFixed(2)}`),
+                  ...[...band].reverse().map((point) => `${geometry.x(point.x).toFixed(2)},${geometry.y(point.lower).toFixed(2)}`),
+                ].join(' ')}
+                fill="var(--viz-signal)"
+                fillOpacity="0.16"
+                stroke="none"
+              />
+            ))}
           {geometry.segments.map((segment, index) => {
             if (segment.length === 1) {
               const point = segment[0] as ChartSeriesPoint;
@@ -414,6 +476,7 @@ export function ParameterLab() {
   const removeSweep = useSweepLibraryStore((state) => state.removeSweep);
   const clearSweeps = useSweepLibraryStore((state) => state.clearSweeps);
 
+  const [mode, setMode] = useState<'1d' | '2d'>('1d');
   const [config, setConfig] = useState<SweepConfig>(() => defaultSweepConfig(MODELS[0]?.modelId ?? 'neurogenesis-lif'));
   const [record, setRecord] = useState<SweepRecord | null>(null);
   const [recordConfigKey, setRecordConfigKey] = useState<string | null>(null);
@@ -427,6 +490,7 @@ export function ParameterLab() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const deleteDialogRef = useAlertDialogFocus(pendingDeleteId !== null, () => setPendingDeleteId(null));
 
   const adapter = useMemo(() => MODELS.find((item) => item.modelId === config.modelId), [config.modelId]);
   const metadataList = useMemo(() => listSweepMetadataForModel(config.modelId), [config.modelId]);
@@ -440,6 +504,20 @@ export function ParameterLab() {
   const currentConfigKey = configKeyOf(config);
   const isStale = record !== null && recordConfigKey !== null && recordConfigKey !== currentConfigKey;
   const seedSupported = adapter ? modelHasSeedParameter(adapter) : false;
+  const replicateCountDisplay = Number.isFinite(config.seedPolicy.replicateCount ?? 1)
+    ? Math.max(1, Math.trunc(config.seedPolicy.replicateCount ?? 1))
+    : 1;
+  const lastSeedNote = (() => {
+    if (!seedSupported || !Number.isInteger(config.seedPolicy.baseSeed)) return '';
+    const requestedReplicates = config.seedPolicy.replicateCount ?? 1;
+    if (!Number.isInteger(requestedReplicates) || requestedReplicates < 1) return '';
+    if (requestedReplicates > MAX_SWEEP_REPLICATES) return '';
+    if (config.seedPolicy.mode === 'increment') {
+      if (!Number.isInteger(config.pointCount) || config.pointCount < 1) return '';
+      return `Highest derived seed for the proposed sweep: ${config.seedPolicy.baseSeed + (config.pointCount - 1) * requestedReplicates + (requestedReplicates - 1)}.`;
+    }
+    return `Highest derived seed across ${requestedReplicates} replicate${requestedReplicates === 1 ? '' : 's'} per point: ${config.seedPolicy.baseSeed + requestedReplicates - 1}.`;
+  })();
 
   const generatedValues = useMemo(() => {
     if (!metadata || !Number.isFinite(config.min) || !Number.isFinite(config.max)) return [];
@@ -663,6 +741,12 @@ export function ParameterLab() {
 
   const resultInterpretation = record ? sweepInterpretation(record) : [];
   const failedPoints = record ? record.points.filter((point) => point.status === 'failed') : [];
+  const ranking = record ? rankSweepSensitivity(record.sensitivity) : [];
+  const hasUncertainty = record
+    ? record.points.some((point) =>
+        point.statistics ? Object.values(point.statistics).some((stat) => stat?.interval !== null && stat?.interval !== undefined) : false,
+      )
+    : false;
 
   return (
     <div className="space-y-8" data-testid="parameter-lab">
@@ -674,15 +758,16 @@ export function ParameterLab() {
               Parameter Lab
             </h2>
             <p className="mt-2 max-w-[72ch] text-sm leading-relaxed text-ink-soft">
-              Change one approved model parameter across a controlled range while every other parameter stays
-              fixed. Each sweep point runs the real registered engine. Line charts, tables, and finite-difference
+              Change one approved model parameter across a controlled range, or vary two approved parameters on a small
+              grid, while every other parameter stays fixed. Each sweep point or grid cell runs the real registered
+              engine. Line charts, heatmaps, tables, replicate statistics, and finite-difference or marginal
               sensitivity describe only the computed points; failed points stay missing and are never substituted.
             </p>
           </div>
           <div className="flex shrink-0 flex-col gap-2 lg:items-end">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge tone="info" dot>One-dimensional sweeps only</Badge>
-              <Badge tone="neutral">Max {MAX_SWEEP_POINTS} points</Badge>
+              <Badge tone="info" dot>{mode === '1d' ? 'One-dimensional sweeps' : 'Two-parameter grids'}</Badge>
+              <Badge tone="neutral">Max {MAX_SWEEP_POINTS} points / grid cells</Badge>
               <Badge tone="neutral">Separate sweep library · {sweeps.length}/{MAX_SAVED_SWEEPS}</Badge>
             </div>
             <p className="max-w-[42ch] text-xs leading-relaxed text-muted lg:text-right">
@@ -697,6 +782,32 @@ export function ParameterLab() {
         </div>
       </header>
 
+      <div role="group" aria-label="Sweep mode" className="flex flex-wrap items-center gap-2">
+        <Button
+          variant={mode === '1d' ? 'primary' : 'secondary'}
+          size="sm"
+          aria-pressed={mode === '1d'}
+          onClick={() => setMode('1d')}
+          data-testid="parameter-mode-1d"
+        >
+          One-dimensional sweep
+        </Button>
+        <Button
+          variant={mode === '2d' ? 'primary' : 'secondary'}
+          size="sm"
+          aria-pressed={mode === '2d'}
+          onClick={() => setMode('2d')}
+          data-testid="parameter-mode-2d"
+        >
+          Two-parameter grid
+        </Button>
+        <span className="text-xs leading-relaxed text-muted">
+          Both modes run through the same registered engines, allowlisted parameter metadata, and seed policy. Switch
+          modes at any time; the inactive mode keeps its current results.
+        </span>
+      </div>
+
+      {mode === '1d' ? (
       <div className="grid gap-x-8 gap-y-8 lg:grid-cols-12">
         <div className="min-w-0 space-y-8 lg:col-span-8">
           <section aria-labelledby="parameter-lab-setup-heading" className="rounded-sm border border-line bg-raised">
@@ -860,7 +971,7 @@ export function ParameterLab() {
               <div className="rounded-sm border border-line bg-paper px-3.5 py-3">
                 <p className="label-mono text-muted">Seed policy</p>
                 {seedSupported && adapter ? (
-                  <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                  <div className="mt-2 grid gap-3 sm:grid-cols-3">
                     <div>
                       <label htmlFor="sweep-seed-mode" className="text-sm text-ink">
                         For seeded or stochastic configurations
@@ -894,6 +1005,28 @@ export function ParameterLab() {
                         className="mt-1.5 h-10 w-full rounded-sm border border-line bg-bg px-2.5 font-mono text-[13px] text-ink"
                       />
                     </div>
+                    <div>
+                      <label htmlFor="sweep-replicates" className="text-sm text-ink">
+                        Seeds per point (replicates)
+                      </label>
+                      <input
+                        id="sweep-replicates"
+                        data-testid="sweep-replicates"
+                        type="number"
+                        inputMode="numeric"
+                        min={MIN_SWEEP_REPLICATES}
+                        max={MAX_SWEEP_REPLICATES}
+                        step={1}
+                        aria-describedby="sweep-replicates-note"
+                        value={Number.isFinite(config.seedPolicy.replicateCount ?? 1) ? String(config.seedPolicy.replicateCount ?? 1) : ''}
+                        disabled={isRunning}
+                        onChange={(event) => {
+                          const raw = event.target.value;
+                          updateSeed({ replicateCount: raw.trim() === '' ? Number.NaN : Number(raw) });
+                        }}
+                        className="mt-1.5 h-10 w-full rounded-sm border border-line bg-bg px-2.5 font-mono text-[13px] text-ink"
+                      />
+                    </div>
                   </div>
                 ) : (
                   <p className="mt-1.5 text-xs leading-relaxed text-ink-soft">
@@ -902,12 +1035,12 @@ export function ParameterLab() {
                   </p>
                 )}
                 {seedSupported && adapter ? (
-                  <p className="mt-2 text-[11px] leading-relaxed text-muted">
+                  <p id="sweep-replicates-note" className="mt-2 text-[11px] leading-relaxed text-muted">
                     {adapter.seed.description} The same fixed seed uses common random numbers across points; incremental
-                    seeds change both the parameter and the random stream, so they do not isolate the parameter alone.
-                    {config.seedPolicy.mode === 'increment' && Number.isInteger(config.pointCount)
-                      ? ` Last point seed will be ${config.seedPolicy.baseSeed + Math.max(0, config.pointCount - 1)}.`
-                      : ''}
+                    seeds change both the parameter and the random stream, so they do not isolate the parameter alone.{' '}
+                    {SWEEP_REPLICATE_POLICY_NOTE} With more than one seed per point, plotted values and sensitivities
+                    use the mean across completed replicates, and per-point {MIN_SWEEP_REPLICATES}–{MAX_SWEEP_REPLICATES}{' '}
+                    replicates are allowed only for seeded models. {lastSeedNote}
                   </p>
                 ) : null}
               </div>
@@ -1007,7 +1140,9 @@ export function ParameterLab() {
                     <dd className="mt-1.5 font-mono text-sm text-ink">
                       {record.seedParameterKey ? record.seedPolicy.mode : 'deterministic'}
                       <span className="block text-[11px] text-muted">
-                        {record.seedParameterKey ? `base ${record.seedPolicy.baseSeed}` : 'no randomness consumed'}
+                        {record.seedParameterKey
+                          ? `base ${record.seedPolicy.baseSeed} · ${record.seedPolicy.replicateCount ?? 1} seed${(record.seedPolicy.replicateCount ?? 1) === 1 ? '' : 's'}/point`
+                          : 'no randomness consumed'}
                       </span>
                     </dd>
                   </div>
@@ -1064,7 +1199,7 @@ export function ParameterLab() {
                     figureId={`Fig. P-${String(index + 1).padStart(2, '0')}`}
                     title={`${definition.label} vs ${record.sweepParameter.displayName}`}
                     aside={<Badge tone="info">{record.points.length} proposed points</Badge>}
-                    caption={`${definition.label} (${definition.unit}) against ${record.sweepParameter.displayName} (${record.sweepParameter.unit}). ${definition.description} Points are actual engine outputs. Lines connect only adjacent completed points; missing or failed points are not interpolated or imputed.`}
+                    caption={`${definition.label} (${definition.unit}) against ${record.sweepParameter.displayName} (${record.sweepParameter.unit}). ${definition.description} Points are actual engine outputs. Lines connect only adjacent completed points; missing or failed points are not interpolated or imputed.${hasUncertainty ? ' Shaded bands show the descriptive 95% t-interval for the mean across completed replicates at each point; they describe simulated run variability only and are not biological or population intervals.' : ''}`}
                   >
                     <SweepMetricChart definition={definition} points={record.points} precision={record.sweepParameter.precision} />
                   </FigureFrame>
@@ -1136,6 +1271,84 @@ export function ParameterLab() {
                 </div>
               </div>
 
+              {hasUncertainty ? (
+                <details className="rounded-sm border border-line bg-raised" data-testid="sweep-statistics">
+                  <summary className="cursor-pointer px-4 py-3 sm:px-5">
+                    <span className="font-display text-xl leading-tight text-ink">Replicate statistics and uncertainty intervals</span>
+                    <span className="mt-1 block text-xs leading-relaxed text-muted">
+                      Per-point summaries over completed seeded replicates. Interval estimates are descriptive t-intervals
+                      for the mean of these simulated runs only.
+                    </span>
+                  </summary>
+                  <div className="border-t border-line px-4 py-3 sm:px-5">
+                    <p className="text-xs leading-relaxed text-ink-soft">{SWEEP_INTERVAL_NOTE}</p>
+                    <div tabIndex={0} role="region" aria-label="Scrollable replicate statistics table" className="mt-2 overflow-x-auto">
+                      <table className="w-full min-w-[820px] border-collapse text-left text-xs" data-testid="sweep-statistics-table">
+                        <caption className="sr-only">
+                          Replicate summary statistics per sweep point and metric, including descriptive 95% t-intervals
+                        </caption>
+                        <thead>
+                          <tr className="border-b border-line-strong bg-paper">
+                            <th scope="col" className="label-mono px-3 py-2 text-muted">#</th>
+                            <th scope="col" className="label-mono px-3 py-2 text-muted">
+                              {record.sweepParameter.displayName} ({record.sweepParameter.unit})
+                            </th>
+                            <th scope="col" className="label-mono px-3 py-2 text-muted">Metric</th>
+                            <th scope="col" className="label-mono px-3 py-2 text-right text-muted">n</th>
+                            <th scope="col" className="label-mono px-3 py-2 text-right text-muted">Mean</th>
+                            <th scope="col" className="label-mono px-3 py-2 text-right text-muted">Sample SD</th>
+                            <th scope="col" className="label-mono px-3 py-2 text-right text-muted">Median</th>
+                            <th scope="col" className="label-mono px-3 py-2 text-right text-muted">Min</th>
+                            <th scope="col" className="label-mono px-3 py-2 text-right text-muted">Max</th>
+                            <th scope="col" className="label-mono px-3 py-2 text-right text-muted">95% t-interval</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-line">
+                          {record.points.flatMap((point) =>
+                            record.metrics.flatMap((definition) => {
+                              const stat = point.statistics?.[definition.id];
+                              if (!stat) return [];
+                              const formatStat = (value: number | null) =>
+                                value === null ? '—' : formatDecimal(value, definition.unit === 'fraction' ? 4 : 5);
+                              return [
+                                <tr key={`${point.index}-${definition.id}`}>
+                                  <td className="px-3 py-2 font-mono text-muted">{point.index + 1}</td>
+                                  <th scope="row" className="whitespace-nowrap px-3 py-2 font-mono font-normal text-ink">
+                                    {formatSweepParameterValue(point.parameterValue, record.sweepParameter.precision)}
+                                  </th>
+                                  <td className="px-3 py-2 text-ink-soft">{definition.label}</td>
+                                  <td className="px-3 py-2 text-right font-mono text-ink">{stat.n}</td>
+                                  <td className="px-3 py-2 text-right font-mono text-ink">{formatStat(stat.mean)}</td>
+                                  <td className="px-3 py-2 text-right font-mono text-ink">{formatStat(stat.sampleStandardDeviation)}</td>
+                                  <td className="px-3 py-2 text-right font-mono text-ink">{formatStat(stat.median)}</td>
+                                  <td className="px-3 py-2 text-right font-mono text-ink">{formatStat(stat.min)}</td>
+                                  <td className="px-3 py-2 text-right font-mono text-ink">{formatStat(stat.max)}</td>
+                                  <td className="whitespace-nowrap px-3 py-2 text-right font-mono text-ink">
+                                    {stat.interval
+                                      ? `${formatStat(stat.interval.lower)} to ${formatStat(stat.interval.upper)} (df ${stat.interval.df})`
+                                      : '—'}
+                                  </td>
+                                </tr>,
+                              ];
+                            }),
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                    {record.points.some((point) => point.error) ? (
+                      <p className="mt-2 text-xs leading-relaxed text-warning">
+                        Partial replicate failures:{' '}
+                        {record.points
+                          .filter((point) => point.error)
+                          .map((point) => `point ${point.index + 1} (${point.error})`)
+                          .join('; ')}
+                        . Statistics use only completed finite replicates; failed replicates are never imputed.
+                      </p>
+                    ) : null}
+                  </div>
+                </details>
+              ) : null}
+
               <div className="rounded-sm border border-line bg-raised px-4 py-4 sm:px-5">
                 <h3 className="font-display text-xl leading-tight text-ink">Sensitivity analysis</h3>
                 <p className="mt-1.5 text-xs leading-relaxed text-ink-soft">{SENSITIVITY_METHOD_NOTE}</p>
@@ -1149,6 +1362,51 @@ export function ParameterLab() {
                     <SensitivityTable key={sensitivity.metricId} sensitivity={sensitivity} />
                   ))}
                 </div>
+                {ranking.length > 0 ? (
+                  <div className="mt-5 border-t border-line pt-4" data-testid="sensitivity-ranking">
+                    <h4 className="font-display text-lg leading-tight text-ink">Normalized sensitivity ranking</h4>
+                    <p className="mt-1 text-xs leading-relaxed text-ink-soft">{SENSITIVITY_RANKING_NOTE}</p>
+                    <div tabIndex={0} role="region" aria-label="Scrollable normalized sensitivity ranking table" className="mt-2 overflow-x-auto rounded-sm border border-line">
+                      <table className="w-full min-w-[560px] border-collapse text-left text-xs">
+                        <caption className="sr-only">
+                          Observed output metrics ranked by mean absolute normalized sensitivity for this sweep
+                        </caption>
+                        <thead>
+                          <tr className="border-b border-line-strong bg-paper">
+                            <th scope="col" className="label-mono px-3 py-2 text-muted">Rank</th>
+                            <th scope="col" className="label-mono px-3 py-2 text-muted">Metric</th>
+                            <th scope="col" className="label-mono px-3 py-2 text-right text-muted">Mean |normalized|</th>
+                            <th scope="col" className="label-mono px-3 py-2 text-right text-muted">Max |normalized|</th>
+                            <th scope="col" className="label-mono px-3 py-2 text-right text-muted">Intervals used</th>
+                            <th scope="col" className="label-mono px-3 py-2 text-muted">Net direction</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-line">
+                          {ranking.map((entry) => (
+                            <tr key={entry.metricId} data-testid={`sensitivity-rank-${entry.metricId}`}>
+                              <td className="px-3 py-2 font-mono text-muted">{entry.rank}</td>
+                              <th scope="row" className="px-3 py-2 font-normal text-ink">
+                                {entry.label} <span className="font-mono text-[10px] text-muted">({entry.unit})</span>
+                              </th>
+                              <td className="px-3 py-2 text-right font-mono text-ink">
+                                {entry.meanAbsoluteNormalizedSensitivity === null
+                                  ? '—'
+                                  : formatDecimal(entry.meanAbsoluteNormalizedSensitivity, 4)}
+                              </td>
+                              <td className="px-3 py-2 text-right font-mono text-ink">
+                                {entry.maxAbsoluteNormalizedSensitivity === null
+                                  ? '—'
+                                  : formatDecimal(entry.maxAbsoluteNormalizedSensitivity, 4)}
+                              </td>
+                              <td className="px-3 py-2 text-right font-mono text-muted">{entry.segmentsUsed}</td>
+                              <td className="px-3 py-2 font-mono text-[11px] text-ink-soft">{entry.overallDirection}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                ) : null}
               </div>
 
               <div className="rounded-sm border border-line bg-raised px-4 py-4 sm:px-5" data-testid="sweep-interpretation">
@@ -1243,7 +1501,7 @@ export function ParameterLab() {
                   value={
                     adapter
                       ? seedSupported
-                        ? `${config.seedPolicy.mode === 'increment' ? 'Increment by 1 per point' : 'Fixed seed for every point'} · base ${String(config.seedPolicy.baseSeed)} (${adapter.seed.parameterKey})`
+                        ? `${config.seedPolicy.mode === 'increment' ? 'Increment by 1 per point' : 'Fixed seed for every point'}${replicateCountDisplay > 1 ? ` · ${replicateCountDisplay} replicates per point` : ''} · base ${String(config.seedPolicy.baseSeed)} (${adapter.seed.parameterKey})`
                         : 'Deterministic — no random seed consumed (stored 0)'
                       : '—'
                   }
@@ -1376,7 +1634,7 @@ export function ParameterLab() {
                         </Button>
                       </div>
                       {pendingDeleteId === saved.id ? (
-                        <div role="alertdialog" aria-label={`Confirm delete ${saved.title}`} className="mt-2 rounded-sm border border-danger/50 bg-danger-wash px-3 py-2.5" data-testid="sweep-delete-confirmation">
+                        <div ref={deleteDialogRef} role="alertdialog" aria-label={`Confirm delete ${saved.title}`} tabIndex={-1} className="mt-2 rounded-sm border border-danger/50 bg-danger-wash px-3 py-2.5 outline-none" data-testid="sweep-delete-confirmation">
                           <p className="text-xs leading-relaxed text-danger">
                             Delete “{saved.title}” from the local sweep library? Run history and the experiment library are not affected.
                           </p>
@@ -1384,7 +1642,7 @@ export function ParameterLab() {
                             <Button variant="primary" size="sm" onClick={() => handleDelete(saved.id)} data-testid="confirm-delete-sweep">
                               Confirm delete
                             </Button>
-                            <Button variant="secondary" size="sm" onClick={() => setPendingDeleteId(null)}>
+                            <Button variant="secondary" size="sm" onClick={() => setPendingDeleteId(null)} data-autofocus data-testid="cancel-delete-sweep">
                               Cancel
                             </Button>
                           </div>
@@ -1414,6 +1672,9 @@ export function ParameterLab() {
           </section>
         </aside>
       </div>
+      ) : (
+        <GridSweepPanel />
+      )}
     </div>
   );
 }

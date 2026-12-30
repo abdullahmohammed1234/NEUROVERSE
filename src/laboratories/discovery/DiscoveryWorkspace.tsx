@@ -16,6 +16,8 @@ import { ExperimentDesigner } from './ExperimentDesigner';
 import { ComparisonStudio } from './ComparisonStudio';
 import { ReportStudio } from './ReportStudio';
 import { NeuroChallengesWorkspace } from '@/laboratories/challenges/NeuroChallengesWorkspace';
+import { ResearchPackages } from './ResearchPackages';
+import { useResearchPackageStore } from '@/stores/researchPackageStore';
 
 type DiscoveryTab =
   | 'studio'
@@ -25,6 +27,7 @@ type DiscoveryTab =
   | 'library'
   | 'compare'
   | 'report-studio'
+  | 'packages'
   | 'report';
 
 function draftFromRecord(record: ExperimentRecord): ExperimentDraft | null {
@@ -62,11 +65,13 @@ export function DiscoveryWorkspace() {
     tabParam === 'challenges' ||
     tabParam === 'designer' ||
     tabParam === 'compare' ||
-    tabParam === 'report-studio'
+    tabParam === 'report-studio' ||
+    tabParam === 'packages'
       ? tabParam
       : 'studio';
   const experimentId = searchParams.get('experiment');
   const libraryCount = useExperimentLibraryStore((state) => state.experiments.length);
+  const packageCount = useResearchPackageStore((state) => state.packages.length);
   const replaceExperiment = useExperimentLibraryStore((state) => state.replaceExperiment);
 
   const [studioInitial, setStudioInitial] = useState<StudioInitial | null>(null);
@@ -161,7 +166,7 @@ export function DiscoveryWorkspace() {
               Experiment Studio
             </h1>
             <p className="mt-3 max-w-[70ch] text-[0.9375rem] leading-relaxed text-ink-soft">
-              Move from a research question to a reproducible simulation. DISCOVERY configures the ten registered models through their actual parameter schemas, executes the existing engines, and saves actual results with provenance. Studio, Library, and Report keep the M5 workflow; the Research tools row adds M6 Parameter Lab sweeps, M9 NeuroChallenges, M10 Experiment Designer protocols, M11 Comparison Studio for experiments and sweeps, and M12 Research Report Studio. NEUROSCAPE is an anatomy explorer, not a runnable model, so it is not listed here.
+              Move from a research question to a reproducible simulation. DISCOVERY configures the ten registered models through their actual parameter schemas, executes the existing engines, and saves actual results with provenance. Studio, Library, and Report keep the M5 workflow; the Research tools row adds M6 Parameter Lab sweeps and two-parameter grids, M9 NeuroChallenges, M10 Experiment Designer protocols, M11 Comparison Studio for experiments and sweeps, M12 Research Report Studio, and reproducible research packages for experiments, Signal Lab configurations, and circuit configurations. NEUROSCAPE is an anatomy explorer, not a runnable model, so it is not listed here.
             </p>
           </div>
           <div className="flex shrink-0 flex-col gap-2.5 lg:items-end">
@@ -172,7 +177,7 @@ export function DiscoveryWorkspace() {
               <Badge tone="neutral">Local to this browser</Badge>
             </div>
             <p className="max-w-[40ch] text-xs leading-relaxed text-muted lg:text-right">
-              Experiment library: up to 24 saved records in <code>neuroverse.experiments</code>; sweeps use a separate <code>neuroverse.sweeps</code> library (schema 1, up to 24) and protocols use <code>neuroverse.protocols</code> (schema 1, up to 24). Per-lab run history (12 per model, 36 total) is unchanged.{' '}
+              Experiment library: up to 24 saved records in <code>neuroverse.experiments</code>; sweeps use a separate <code>neuroverse.sweeps</code> library (schema 1, up to 24), protocols use <code>neuroverse.protocols</code> (schema 1, up to 24), and research packages use <code>neuroverse.research-packages</code> (schema 1, up to 16). Per-lab run history (12 per model, 36 total) is unchanged.{' '}
               <Link to="/labs/neuroguide?lab=discovery" className="link-editorial text-jade-text">
                 Read the DISCOVERY guide in NEUROGUIDE
               </Link>
@@ -197,6 +202,7 @@ export function DiscoveryWorkspace() {
           {tabButton('compare', 'Compare')}
           {tabButton('challenges', 'Challenges')}
           {tabButton('report-studio', 'Report Studio')}
+          {tabButton('packages', 'Packages', packageCount > 0 ? String(packageCount) : undefined)}
         </nav>
       </header>
 
@@ -220,6 +226,8 @@ export function DiscoveryWorkspace() {
         {tab === 'report-studio' ? (
           <ReportStudio onBackToLibrary={() => goTo('library')} onRecompute={handleReportRecompute} />
         ) : null}
+
+        {tab === 'packages' ? <ResearchPackages /> : null}
 
         {tab === 'library' ? (
           <ExperimentLibrary

@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
+import { gotoReady } from './support/navigation';
 
 function collectConsoleErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -87,7 +88,10 @@ test.describe('NEUROVERSE 1.0 · M6–M13 research expansion', () => {
 
     const playground = main.getByTestId('network-playground');
     await expect(playground.getByTestId('np-network-svg')).toBeVisible();
-    await expect(playground.getByRole('group', { name: /Network architecture diagram: 2 input units, 4 hidden units with tanh activation/ })).toBeVisible();
+    await expect(playground.getByRole('group', { name: /Network architecture diagram: 2 input units \(I1–I2\), 4 hidden units \(H1–H4\) with tanh activation, and 1 output unit \(O1\)/ })).toBeVisible();
+    await expect(playground.getByTestId('np-node-i1')).toContainText('I1 x 0');
+    await expect(playground.getByRole('button', { name: 'H1 a —; Hidden neuron H1, activation not yet revealed' })).toBeVisible();
+    await expect(playground.getByRole('button', { name: 'O1 a —; Output neuron O1, activation not yet revealed' })).toBeVisible();
     await playground.getByTestId('np-step-forward').click();
     await expect(playground.getByTestId('np-hidden-table')).toBeVisible();
     await playground.getByTestId('np-step-forward').click();
@@ -99,6 +103,100 @@ test.describe('NEUROVERSE 1.0 · M6–M13 research expansion', () => {
     await playground.getByTestId('np-train-all').click();
     await expect(playground.getByTestId('np-loss-trace')).toContainText(/Epoch/);
     expect(await page.evaluate(() => localStorage.getItem('neuroverse.history'))).toBeNull();
+    expect(errors).toEqual([]);
+  });
+
+  test('M7 Network Playground: neuron labels stay unique, unclipped, and readable on mobile and desktop in light and dark themes', async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    const errors = collectConsoleErrors(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/labs/neurosynth');
+    const main = page.getByRole('main');
+    await expect(main.getByRole('heading', { level: 1, name: 'Artificial Feedforward Network' })).toBeVisible();
+    await main.getByRole('button', { name: 'Network playground' }).click();
+    await expect(main.getByRole('heading', { level: 1, name: 'Neural Network Playground' })).toBeVisible();
+    const playground = main.getByTestId('network-playground');
+    const svg = playground.getByTestId('np-network-svg');
+    await expect(svg).toBeVisible();
+
+    // Worst supported size: 4 inputs, 8 hidden neurons, and 4 outputs.
+    await playground.getByRole('button', { name: 'Two clusters', exact: true }).click();
+    await playground.getByRole('spinbutton', { name: 'Input units' }).fill('4');
+    await playground.getByRole('spinbutton', { name: 'Hidden units' }).fill('8');
+    await playground.getByRole('spinbutton', { name: 'Output units' }).fill('4');
+    await expect(svg.locator('[data-unit-id]')).toHaveCount(16);
+    await expect(svg.getByRole('button')).toHaveCount(12);
+    await expect(svg.locator('title')).toHaveCount(0);
+
+    const labelLayout = async () =>
+      svg.evaluate((node) => {
+        const svgNode = node as SVGSVGElement;
+        const viewBox = svgNode.viewBox.baseVal;
+        const boxes = [...svgNode.querySelectorAll<SVGGElement>('[data-unit-id]')].map((element) => {
+          const box = element.getBBox();
+          return {
+            id: element.dataset.unitId ?? '',
+            left: box.x,
+            top: box.y,
+            right: box.x + box.width,
+            bottom: box.y + box.height,
+          };
+        });
+        const overlaps: string[] = [];
+        for (let first = 0; first < boxes.length; first += 1) {
+          for (let second = first + 1; second < boxes.length; second += 1) {
+            const a = boxes[first]!;
+            const b = boxes[second]!;
+            if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) {
+              overlaps.push(`${a.id}/${b.id}`);
+            }
+          }
+        }
+        const outside = boxes
+          .filter((box) => box.left < 0 || box.top < 0 || box.right > viewBox.width || box.bottom > viewBox.height)
+          .map((box) => box.id);
+        const textOutside = [...svgNode.querySelectorAll('text')]
+          .filter((text) => {
+            const box = (text as SVGTextElement).getBBox();
+            return box.x < 0 || box.y < 0 || box.x + box.width > viewBox.width || box.y + box.height > viewBox.height;
+          })
+          .map((text) => text.textContent ?? '');
+        return { overlaps, outside, textOutside };
+      });
+    expect(await labelLayout()).toEqual({ overlaps: [], outside: [], textOutside: [] });
+    expect(
+      await page.evaluate(() =>
+        Math.round(document.documentElement.scrollWidth - (window.visualViewport?.width ?? window.innerWidth)),
+      ),
+    ).toBeLessThanOrEqual(1);
+
+    // Revealed and trained values keep the same identifiers while values update.
+    await playground.getByTestId('np-step-forward').click();
+    await playground.getByTestId('np-step-forward').click();
+    await playground.getByTestId('np-train-one').click();
+    await expect(svg.locator('[data-unit-id="H1"]')).toHaveAttribute('aria-label', /^H1 a .+; Hidden neuron H1, activation .+$/);
+    await expect(svg.locator('[data-unit-id="O1"]')).toHaveAttribute('aria-label', /^O1 a .+; Output neuron O1, activation .+$/);
+    await expect(svg.locator('[data-unit-id="H1"]')).toHaveAttribute('aria-pressed', 'true');
+
+    // Dark theme keeps every label inside the viewBox without overlaps.
+    await page
+      .getByRole('navigation', { name: 'Workspace mobile' })
+      .getByRole('button', { name: 'Switch to dark theme' })
+      .click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    expect(await labelLayout()).toEqual({ overlaps: [], outside: [], textOutside: [] });
+
+    // Desktop width keeps the same labels and no page overflow.
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await expect(svg).toBeVisible();
+    expect(await labelLayout()).toEqual({ overlaps: [], outside: [], textOutside: [] });
+    expect(
+      await page.evaluate(() =>
+        Math.round(document.documentElement.scrollWidth - (window.visualViewport?.width ?? window.innerWidth)),
+      ),
+    ).toBeLessThanOrEqual(1);
     expect(errors).toEqual([]);
   });
 
@@ -274,18 +372,18 @@ test.describe('NEUROVERSE 1.0 · M6–M13 research expansion', () => {
     for (const width of [360, 390, 430, 768, 1280]) {
       await page.setViewportSize({ width, height: 900 });
       for (const route of routes) {
-        await page.goto(route);
-        await expect(page.getByRole('main')).toBeVisible();
+        await gotoReady(page, route, page.getByRole('main'), errors);
         const overflow = await horizontalOverflow(page);
         expect(overflow, `${route} at ${width}px`).toBeLessThanOrEqual(1);
       }
     }
-    await page.goto('/labs/discovery?tab=parameter');
-    await page.getByRole('button', { name: 'Dark theme' }).click();
-    await expect(page.getByRole('button', { name: 'Dark theme' })).toHaveAttribute('aria-pressed', 'true');
+    const darkTheme = page.getByRole('button', { name: 'Dark theme' });
+    await gotoReady(page, '/labs/discovery?tab=parameter', darkTheme, errors);
+    await darkTheme.click();
+    await expect(darkTheme).toHaveAttribute('aria-pressed', 'true');
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1);
-    await page.reload();
-    await expect(page.getByRole('button', { name: 'Dark theme' })).toHaveAttribute('aria-pressed', 'true');
+    await gotoReady(page, '/labs/discovery?tab=parameter', darkTheme, errors);
+    await expect(darkTheme).toHaveAttribute('aria-pressed', 'true');
     expect(errors).toEqual([]);
   });
 });

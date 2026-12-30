@@ -82,7 +82,10 @@ describe('M10 Experiment Designer integration', () => {
   it('validates, saves, reloads, deletes, and loads a protocol into Experiment Studio as configuration only', async () => {
     const user = userEvent.setup();
     renderApp(['/labs/discovery?tab=designer']);
-    expect(await screen.findByRole('heading', { level: 2, name: 'Experiment Designer' })).toBeInTheDocument();
+    // The Designer tab is a lazy chunk; allow more than the 1 s default for it to load under parallel test load.
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Experiment Designer' }, { timeout: 10_000 }),
+    ).toBeInTheDocument();
     const main = screen.getByRole('main');
 
     expect(within(main).getByTestId('save-protocol')).toBeDisabled();

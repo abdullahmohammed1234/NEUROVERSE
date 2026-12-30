@@ -28,6 +28,52 @@ export interface CerebrumGeometryData {
   readonly faceRegions: readonly CorticalRegionId[];
 }
 
+export type CorticalHemisphere = 'left' | 'right' | 'midline';
+
+/** Schematic hemisphere label for a display x coordinate (x > 0 right, x < 0 left). */
+export function corticalHemisphereFor(x: number): CorticalHemisphere {
+  if (!Number.isFinite(x) || Math.abs(x) < 1e-9) return 'midline';
+  return x < 0 ? 'left' : 'right';
+}
+
+export interface CorticalLobeSummary {
+  readonly id: CorticalRegionId;
+  readonly triangleCount: number;
+  readonly leftTriangleCount: number;
+  readonly rightTriangleCount: number;
+  readonly midlineTriangleCount: number;
+}
+
+/** Count cortical shell triangles per lobe and schematic hemisphere. */
+export function summarizeCorticalLobes(data: CerebrumGeometryData): CorticalLobeSummary[] {
+  const position = data.geometry.getAttribute('position') as BufferAttribute;
+  const index = data.geometry.getIndex();
+  const counts = new Map<CorticalRegionId, { left: number; right: number; midline: number }>();
+  for (const id of CORTICAL_REGION_IDS) counts.set(id, { left: 0, right: 0, midline: 0 });
+  if (index) {
+    for (let face = 0; face < index.count; face += 3) {
+      const region = data.faceRegions[face / 3];
+      if (!region) continue;
+      const a = index.getX(face);
+      const b = index.getX(face + 1);
+      const c = index.getX(face + 2);
+      const centroidX = (position.getX(a) + position.getX(b) + position.getX(c)) / 3;
+      const bucket = counts.get(region)!;
+      bucket[corticalHemisphereFor(centroidX)] += 1;
+    }
+  }
+  return CORTICAL_REGION_IDS.map((id) => {
+    const bucket = counts.get(id)!;
+    return {
+      id,
+      triangleCount: bucket.left + bucket.right + bucket.midline,
+      leftTriangleCount: bucket.left,
+      rightTriangleCount: bucket.right,
+      midlineTriangleCount: bucket.midline,
+    };
+  });
+}
+
 function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));
 }
