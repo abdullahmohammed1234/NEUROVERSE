@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1600">
+<title>NEUROVERSE — The Science of Intelligence, Explored. (NeuroQuest submission presentation)</title>
+<meta name="author" content="NEUROVERSE">
+<meta name="description" content="NeuroQuest submission presentation for NEUROVERSE, an interactive computational neuroscience laboratory.">
+<meta name="generator" content="NEUROVERSE presentation source · deck.html + build.cjs">
+<link rel="stylesheet" href="deck.css">
+</head>
+<body>
+<main class="deck">
+
+<!-- ======================================================================
+     SLIDE 01 — COVER
+     ====================================================================== -->
+<section class="slide dark s1" id="slide-01" data-slide="01" data-title="Cover">
+  <div class="cover-art">
+    <img src="diagrams/cover-connectome.svg" alt="Schematic connectome illustration of a brain in side profile: warm-paper nodes and jade hubs joined by curved connections on dark graphite, with one highlighted orange signal pathway.">
+  </div>
+  <div class="cover-vignette"></div>
+  <div class="cover-content">
+    <div class="cover-top">
+      <svg class="mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 43 28 33 38 36 46 21"/><path d="M28 33 25 20"/><path d="M38 36 44 45"/></g><circle cx="19" cy="43" r="4.5" style="fill:var(--jade)"/><circle cx="25" cy="20" r="3.5" fill="currentColor"/><circle cx="28" cy="33" r="4" fill="currentColor"/><circle cx="38" cy="36" r="4" fill="currentColor"/><circle cx="46" cy="21" r="5.2" style="fill:var(--orange)"/><circle cx="44" cy="45" r="3.5" fill="currentColor"/></svg>
+      <span class="brand">NEUROVERSE</span>
+      <span class="rule"></span>
+      <span class="meta">Volume 01 · 2026</span>
+    </div>
+    <div class="cover-main">
+      <div class="cover-eyebrow"><span class="dot"></span>NeuroQuest — Exploring the Science of the Mind</div>
+      <h1 class="cover-title">NEUROVERSE</h1>
+      <div class="cover-sub">The Science of Intelligence, <em>Explored.</em></div>
+      <div class="cover-rule"></div>
+      <p class="cover-tag">Interactive Computational Neuroscience Laboratory</p>
+      <p class="cover-desc">Ten integrated laboratories. One pure scientific engine. Run real models, change their assumptions, and keep reproducible records of what happened — all in the browser.</p>
+    </div>
+    <div class="cover-foot">
+      <span>NeuroQuest 2026</span>
+      <span class="sep"></span>
+      <span>Hosted by GlobalInnovationLeague</span>
+      <span class="url">https://github.com/abdullahmohammed1234/NEUROVERSE</span>
+    </div>
+  </div>
+  <div class="cover-page">01 / 10</div>
+  <div class="cover-art-caption">Schematic illustration — not anatomical data</div>
+</section>
+
+<!-- ======================================================================
+     SLIDE 02 — THE INSPIRATION
+     ====================================================================== -->
+<section class="slide s2" id="slide-02" data-slide="02" data-title="The Inspiration">
+  <div class="slide-inner">
+    <div class="eyebrow"><span class="dot"></span>01 — The Inspiration</div>
+    <div class="s2-head">
+      <h2 class="title">The brain is a <em>system</em>,<br>not a list of facts.</h2>
+      <p class="lead s2-lead">Neuroscience explains the mind through mechanisms — ions crossing membranes, synapses changing strength, circuits settling, evidence accumulating. Static diagrams describe them. <strong>Understanding grows when you can change them and see what happens.</strong></p>
+    </div>
+
+    <div class="band">
+      <div class="band-head">
+        <span>Four scales of exploration</span>
+        <span class="note">Schematic illustrations — not experimental data</span>
+      </div>
+      <div class="scales">
+        <figure class="scale">
+          <div class="scale-art"><img src="diagrams/scale-neuron.svg" alt="Schematic: an orange membrane-potential trace with three spikes crossing a dashed threshold, above a neuron drawing with dendrites, soma, myelinated axon and terminals."></div>
+          <figcaption>
+            <span class="scale-no">01 · NEURON</span>
+            <span class="scale-cap">Membrane potential integrates input until it crosses threshold.</span>
+          </figcaption>
+        </figure>
+        <figure class="scale">
+          <div class="scale-art"><img src="diagrams/scale-synapse.svg" alt="Schematic: a spike-timing-dependent plasticity window with an orange potentiation curve above the time axis and a jade depression curve below it."></div>
+          <figcaption>
+            <span class="scale-no">02 · SYNAPSE</span>
+            <span class="scale-cap">Spike timing decides whether a synapse strengthens or weakens.</span>
+          </figcaption>
+        </figure>
+        <figure class="scale">
+          <div class="scale-art"><img src="diagrams/scale-memory.svg" alt="Schematic: a stored 5 by 5 binary pattern, the same pattern with three cells flipped in orange, and the recalled pattern with those cells restored in jade."></div>
+          <figcaption>
+            <span class="scale-no">03 · MEMORY</span>
+            <span class="scale-cap">A partial cue settles back to a stored pattern.</span>
+          </figcaption>
+        </figure>
+        <figure class="scale">
+          <div class="scale-art"><img src="diagrams/scale-cognition.svg" alt="Schematic: several noisy evidence trajectories between two dashed decision bounds; one orange trajectory reaches the upper bound."></div>
+          <figcaption>
+            <span class="scale-no">04 · COGNITION</span>
+            <span class="scale-cap">Noisy evidence accumulates until it reaches a bound.</span>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="points">
+      <div class="point">
+        <span class="k">COMPLEX BY NATURE</span>
+        <p>The mind spans molecules, cells, circuits and behaviour. Each level has its own language.</p>
+      </div>
+      <div class="point">
+        <span class="k">STATIC BY DEFAULT</span>
+        <p>Textbook figures show a result. They rarely show how changing one parameter changes it.</p>
+      </div>
+      <div class="point">
+        <span class="k">INTERACTIVE BY DESIGN</span>
+        <p>NEUROVERSE turns these mechanisms into models a learner can <strong>run, vary, compare and question</strong>.</p>
+      </div>
+    </div>
+  </div>
+  <footer class="footer">
+    <div class="fl"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 43 28 33 38 36 46 21"/><path d="M28 33 25 20"/><path d="M38 36 44 45"/></g><circle cx="19" cy="43" r="4.5" style="fill:var(--jade)"/><circle cx="25" cy="20" r="3.5" fill="currentColor"/><circle cx="28" cy="33" r="4" fill="currentColor"/><circle cx="38" cy="36" r="4" fill="currentColor"/><circle cx="46" cy="21" r="5.2" style="fill:var(--orange)"/><circle cx="44" cy="45" r="3.5" fill="currentColor"/></svg><span>NEUROVERSE</span></div>
+    <div class="fc">From static facts to runnable mechanisms</div>
+    <div class="fr">02 / 10</div>
+  </footer>
+</section>
+
+<!-- ======================================================================
+     SLIDE 03 — INTRODUCING NEUROVERSE
+     ====================================================================== -->
+<section class="slide s3" id="slide-03" data-slide="03" data-title="Introducing NEUROVERSE">
+  <div class="slide-inner">
+    <div class="eyebrow"><span class="dot"></span>02 — The Platform</div>
+    <h2 class="title">Ten laboratories. <em>One scientific workbench.</em></h2>
+    <p class="lead">NEUROVERSE is an integrated computational neuroscience laboratory — not a set of disconnected demos. Every workspace shares one pure engine, one visual language and one reproducibility model. Ten registered models run through the same contracts, records and checks.</p>
+
+    <div class="labs">
+      <div class="lab-col">
+        <div class="col-head">Neural foundations</div>
+        <article class="lab">
+          <div class="lab-top">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="16" r="4.25"/><circle cx="10.5" cy="16" r="1.25" fill="currentColor" stroke="none"/><path d="M8.3 12.9 5.2 9.2M6.7 15.4H3.2M8.2 19l-2.9 3.2M9 11.7l-.6-5M12.3 12.6l2.2-3.9"/><path d="M14.75 16h14"/><path d="m25.6 16 3-3.2M25.6 16h3.6M25.6 16l3 3.2"/><circle cx="28.9" cy="12.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="30.2" cy="16" r="1.3" fill="currentColor" stroke="none"/><circle cx="28.9" cy="19.5" r="1.3" fill="currentColor" stroke="none"/></svg>
+            <span class="num">01</span><h3>NEUROGENESIS</h3>
+          </div>
+          <p>Leaky integrate-and-fire neuron: edit the current, read the computed membrane trace, spikes and rate.</p>
+          <div class="tag">LIF neuron · deterministic or seeded</div>
+        </article>
+        <article class="lab">
+          <div class="lab-top">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="9" r="2"/><circle cx="7" cy="16" r="2"/><circle cx="7" cy="23" r="2"/><circle cx="25" cy="11" r="2"/><circle cx="25" cy="21" r="2"/><path d="M9 9.6 23 10.6M9 15.2 23 12.2M9 16.8 23 19.8M9 22.4 23 21.4" stroke-opacity="0.7"/></svg>
+            <span class="num">03</span><h3>NEUROSYNTH</h3>
+          </div>
+          <p>Artificial network with backpropagation, a spiking network and a rate-versus-timing comparison.</p>
+          <div class="tag">ANN · spiking network · rate vs timing</div>
+        </article>
+        <div class="col-note"><strong>Shared engine.</strong> The spiking network in NEUROSYNTH reuses the LIF engine from NEUROGENESIS.</div>
+      </div>
+
+      <div class="lab-col">
+        <div class="col-head">Learning &amp; memory</div>
+        <article class="lab">
+          <div class="lab-top">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="3.2"/><circle cx="22" cy="22" r="3.2"/><path d="M13.4 8.2c5.2-1.5 10.3 1 11.5 6.1"/><path d="m21.6 12.7 3.3 1.6-1.3-3.5"/><path d="M18.6 23.8c-5.2 1.5-10.3-1-11.5-6.1"/><path d="m10.4 19.3-3.3-1.6 1.3 3.5"/><circle cx="16" cy="16" r="1.1" fill="currentColor" stroke="none"/></svg>
+            <span class="num">02</span><h3>MEMORA</h3>
+          </div>
+          <p>Spike-timing-dependent plasticity and a Hopfield associative memory with seeded cue corruption.</p>
+          <div class="tag">STDP · Hopfield associative memory</div>
+        </article>
+        <div class="col-note"><strong>Registered once.</strong> Navigation, discovery, workspace pages and guidance all read the same laboratory registry.</div>
+      </div>
+
+      <div class="lab-col">
+        <div class="col-head">Cognition &amp; circuits</div>
+        <article class="lab">
+          <div class="lab-top">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 26h24"/><path d="M4 15.5h24" stroke-dasharray="2.5 3.5" stroke-opacity="0.65"/><path d="M4 25c2-1 3-3.5 4.5-3s2 2 3.5.5 2-4 3.5-3.5 1.5 2.5 3 .5 2.2-6 3.8-5.5 1.3 2 2.6 0 1.9-2.6 3.1-2"/><circle cx="27.6" cy="12.2" r="1.9" fill="currentColor" stroke="none"/></svg>
+            <span class="num">04</span><h3>COGNITION</h3>
+          </div>
+          <p>Drift diffusion model of two-choice decisions: single trials and seeded batches with timeouts.</p>
+          <div class="tag">DDM · noisy evidence · seeded batches</div>
+        </article>
+        <article class="lab">
+          <div class="lab-top">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17h4.5l2.2-6.5 3.4 13 2.3-6.5h2.6"/><path d="m18.9 11.2 3 11.6" stroke-dasharray="2 2.4"/><path d="M24.5 17H29"/><circle cx="29" cy="17" r="1.3" fill="currentColor" stroke="none"/></svg>
+            <span class="num">05</span><h3>NEUROPATH</h3>
+          </div>
+          <p>Reduced basal ganglia rate circuit plus an editable, validated general circuit builder.</p>
+          <div class="tag">7 populations · 11 connections</div>
+        </article>
+        <div class="col-note"><strong>Exact baseline.</strong> The Circuit Builder's basal ganglia preset reproduces NEUROPATH at baseline parameters.</div>
+      </div>
+
+      <div class="lab-col">
+        <div class="col-head">Brain &amp; signals</div>
+        <article class="lab">
+          <div class="lab-top">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.8 27.4c0-2.6-.1-4.8-.3-6.6"/><path d="M15.5 20.8C10.5 20.2 7.3 17 7.6 12.4 7.9 7.8 11 5 15.9 5c5 0 8.4 3 8.6 7.6.2 4.5-2.8 7.7-7.2 8.2"/><path d="M11.4 12.6c1.3-2.3 4.2-2.6 5.7-.9M9.8 16.8c1.2 1.3 3.1 1.5 4.6.5M18.4 9.4c1.7.3 2.9 1.4 3.3 2.9" stroke-opacity="0.75"/></svg>
+            <span class="num">06</span><h3>NEUROSCAPE</h3>
+          </div>
+          <p>Schematic 3D brain explorer with guided paths and a complete non-WebGL fallback.</p>
+          <div class="tag">10 regions · 18 connections · 5 paths</div>
+        </article>
+        <article class="lab">
+          <div class="lab-top">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16c2.2-9 4.3-9 6.5 0s4.3 9 6.5 0 4.3-9 6.5 0 3.8 6.5 6.5 1.5"/></svg>
+            <span class="num">07</span><h3>WAVES</h3>
+          </div>
+          <p>Synthetic neural-like signals: FFT, PSD, spectrogram and a 2–4 channel Signal Lab.</p>
+          <div class="tag">FFT · PSD · multi-channel analysis</div>
+        </article>
+        <article class="lab">
+          <div class="lab-top">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8.2 16.2 10.6v4.8L12 17.8l-4.2-2.4v-4.8L12 8.2Z"/><path d="M16.2 10.6 21 7.8M16.2 15.4l4.8 2.8M12 17.8v5"/><circle cx="23" cy="6.7" r="1.7" fill="currentColor" stroke="none"/><circle cx="23" cy="19.5" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="24.5" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="13" r="1" fill="currentColor" stroke="none"/></svg>
+            <span class="num">08</span><h3>NEUROCHEM</h3>
+          </div>
+          <p>Neurotransmitter release, clearance and receptor occupancy in one compartment.</p>
+          <div class="tag">Release · clearance · occupancy</div>
+        </article>
+      </div>
+
+      <div class="lab-col">
+        <div class="col-head">Research &amp; guidance</div>
+        <article class="lab">
+          <div class="lab-top">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5h7M14.5 4.5V12L6.2 25.2a.9.9 0 0 0 .8 1.3h18a.9.9 0 0 0 .8-1.3L17.5 12V4.5"/><path d="M10.2 20.5h11.6"/><circle cx="14.8" cy="24" r="1" fill="currentColor" stroke="none"/><circle cx="18" cy="24" r="0.85" fill="currentColor" stroke="none"/></svg>
+            <span class="num">09</span><h3>DISCOVERY</h3>
+          </div>
+          <p>Experiment Studio, Parameter Lab sweeps and grids, comparison, research packages and reports.</p>
+          <div class="tag">Experiment workflow · reproducibility</div>
+        </article>
+        <article class="lab">
+          <div class="lab-top">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 9.2C13.8 7.4 10.2 6.8 5 7.5v15.8c5.2-.7 8.8-.1 11 1.7 2.2-1.8 5.8-2.4 11-1.7V7.5c-5.2-.7-8.8-.1-11 1.7Z"/><path d="M16 9.2v15.8"/><path d="M8.5 12.4c2-.1 3.7.2 5 1M8.5 16.4c2-.1 3.7.2 5 1M23.5 12.4c-2-.1-3.7.2-5 1M23.5 16.4c-2-.1-3.7.2-5 1" stroke-opacity="0.7"/></svg>
+            <span class="num">10</span><h3>NEUROGUIDE</h3>
+          </div>
+          <p>Deterministic scientific companion: model and lab guides, atlas notes and verified references.</p>
+          <div class="tag">Guides · 36 verified references</div>
+        </article>
+        <div class="col-note"><strong>One source of truth.</strong> DISCOVERY and NEUROGUIDE read the real models, parameter schemas and references — never a second copy.</div>
+      </div>
+    </div>
+
+    <div class="strip">
+      <div><span class="k">ONE REGISTRY</span><span class="v">10 registered models, one versioned contract</span></div>
+      <div><span class="k">ONE ENGINE</span><span class="v">Pure TypeScript — no React, no DOM</span></div>
+      <div><span class="k">ONE RECORD</span><span class="v">Explicit seeds, provenance and limitations</span></div>
+      <div><span class="k">ONE GUIDE</span><span class="v">36 verified references, no AI service</span></div>
+    </div>
+  </div>
+  <footer class="footer">
+    <div class="fl"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 43 28 33 38 36 46 21"/><path d="M28 33 25 20"/><path d="M38 36 44 45"/></g><circle cx="19" cy="43" r="4.5" style="fill:var(--jade)"/><circle cx="25" cy="20" r="3.5" fill="currentColor"/><circle cx="28" cy="33" r="4" fill="currentColor"/><circle cx="38" cy="36" r="4" fill="currentColor"/><circle cx="46" cy="21" r="5.2" style="fill:var(--orange)"/><circle cx="44" cy="45" r="3.5" fill="currentColor"/></svg><span>NEUROVERSE</span></div>
+    <div class="fc">Ten laboratories · one engine · one record</div>
+    <div class="fr">03 / 10</div>
+  </footer>
+</section>
+
+<!-- ======================================================================
+     SLIDE 04 — EXPLORING NEURAL FOUNDATIONS
+     ====================================================================== -->
+<section class="slide s4" id="slide-04" data-slide="04" data-title="Exploring Neural Foundations">
+  <div class="slide-inner">
+    <div class="eyebrow"><span class="dot"></span>03 — Neural Foundations <span class="sep">·</span> NEUROGENESIS · NEUROSYNTH · MEMORA</div>
+    <h2 class="title">From a single spike to a learned memory.</h2>
+    <p class="lead">Five models across three laboratories: how neurons integrate input, how artificial and biological networks process it, and how synapses store experience.</p>
+
+    <div class="cols">
+      <div class="col">
+        <div class="labtag">
+          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="16" r="4.25"/><circle cx="10.5" cy="16" r="1.25" fill="currentColor" stroke="none"/><path d="M8.3 12.9 5.2 9.2M6.7 15.4H3.2M8.2 19l-2.9 3.2M9 11.7l-.6-5M12.3 12.6l2.2-3.9"/><path d="M14.75 16h14"/><path d="m25.6 16 3-3.2M25.6 16h3.6M25.6 16l3 3.2"/><circle cx="28.9" cy="12.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="30.2" cy="16" r="1.3" fill="currentColor" stroke="none"/><circle cx="28.9" cy="19.5" r="1.3" fill="currentColor" stroke="none"/></svg>
+          <span class="num">01</span> NEUROGENESIS
+        </div>
+        <h3>Leaky integrate-and-fire neuron</h3>
+        <ul class="bullets">
+          <li>Exact subthreshold integration, interpolated threshold crossing and a refractory clamp.</li>
+          <li>Step or pulse current; every parameter validated and every edit marks old results outdated.</li>
+          <li>Computed V(t), injected current, spike count, firing rate and interval statistics.</li>
+        </ul>
+        <div class="chips">
+          <span class="chip">τ_m dV/dt = −(V − V_rest) + R·I(t)</span>
+          <span class="chip strong">deterministic or seeded</span>
+        </div>
+        <div class="plate">
+          <img src="../../screenshots/02-neurogenesis.png" alt="NEUROGENESIS workspace in the real application: parameters beside computed membrane-potential and injected-current figures after a LIF run." style="object-position: 50% 10%;">
+        </div>
+        <div class="cap">
+          <span class="k">02 · Neurogenesis — LIF neuron</span>
+          <span class="t">A real run: computed membrane potential and injected current.</span>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="labtag">
+          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="9" r="2"/><circle cx="7" cy="16" r="2"/><circle cx="7" cy="23" r="2"/><circle cx="25" cy="11" r="2"/><circle cx="25" cy="21" r="2"/><path d="M9 9.6 23 10.6M9 15.2 23 12.2M9 16.8 23 19.8M9 22.4 23 21.4" stroke-opacity="0.7"/></svg>
+          <span class="num">03</span> NEUROSYNTH
+        </div>
+        <h3>Artificial and biological networks</h3>
+        <ul class="bullets">
+          <li>Train a one-hidden-layer network with backpropagation; inspect the loss curve and decision regions.</li>
+          <li>Step through forward passes, gradients and weight updates in the Network Playground.</li>
+          <li>Drive a spiking network through the same LIF engine; compare rate and timing codes.</li>
+        </ul>
+        <div class="chips">
+          <span class="chip">w ← w − η ∂L/∂w · MSE · sigmoid / tanh</span>
+          <span class="chip strong">spiking: current-based synapses → LIF</span>
+        </div>
+        <div class="plate">
+          <img src="../../screenshots/05-neurosynth.png" alt="NEUROSYNTH workspace in the real application: the artificial feedforward network after training, with its computed loss curve and outputs." style="object-position: 50% 8%;">
+        </div>
+        <div class="cap">
+          <span class="k">05 · Neurosynth — artificial network</span>
+          <span class="t">Backpropagation on a real task, with computed outputs and decision regions.</span>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="labtag">
+          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="3.2"/><circle cx="22" cy="22" r="3.2"/><path d="M13.4 8.2c5.2-1.5 10.3 1 11.5 6.1"/><path d="m21.6 12.7 3.3 1.6-1.3-3.5"/><path d="M18.6 23.8c-5.2 1.5-10.3-1-11.5-6.1"/><path d="m10.4 19.3-3.3-1.6 1.3 3.5"/><circle cx="16" cy="16" r="1.1" fill="currentColor" stroke="none"/></svg>
+          <span class="num">02</span> MEMORA
+        </div>
+        <h3>Synapses and memories that change</h3>
+        <ul class="bullets">
+          <li><strong>STDP:</strong> the pair rule and an all-to-all protocol — relative spike timing decides potentiation or depression.</li>
+          <li><strong>Hopfield memory:</strong> Hebbian weights, seeded cue flips, asynchronous recall and an energy trace.</li>
+          <li>Grid selector of 6, 8, 10 or 12 units, up to 6 patterns; every run records its seed or randomness policy.</li>
+        </ul>
+        <div class="chips">
+          <span class="chip">Δw = ±A · exp(∓Δt / τ)</span>
+          <span class="chip">w_ij = (1/N) Σ_μ x_i^μ x_j^μ</span>
+        </div>
+        <div class="plate">
+          <img src="../../screenshots/04-memora-hopfield.png" alt="MEMORA Hopfield workspace in the real application: stored target, corrupted cue and retrieved pattern grids with a computed energy trace." style="object-position: 50% 8%;">
+        </div>
+        <div class="cap">
+          <span class="k">04 · Memora — Hopfield memory</span>
+          <span class="t">Stored pattern, corrupted cue and recalled pattern after a seeded run.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer class="footer">
+    <div class="fl"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 43 28 33 38 36 46 21"/><path d="M28 33 25 20"/><path d="M38 36 44 45"/></g><circle cx="19" cy="43" r="4.5" style="fill:var(--jade)"/><circle cx="25" cy="20" r="3.5" fill="currentColor"/><circle cx="28" cy="33" r="4" fill="currentColor"/><circle cx="38" cy="36" r="4" fill="currentColor"/><circle cx="46" cy="21" r="5.2" style="fill:var(--orange)"/><circle cx="44" cy="45" r="3.5" fill="currentColor"/></svg><span>NEUROVERSE</span></div>
+    <div class="fc">Sources: Abbott 1999 · Rumelhart et al. 1986 · Markram et al. 1997 · Bi &amp; Poo 1998 · Hopfield 1982 · Maass 1997</div>
+    <div class="fr">04 / 10</div>
+  </footer>
+</section>
+
+<!-- ======================================================================
+     SLIDE 05 — FROM COGNITION TO BRAIN SYSTEMS
+     ====================================================================== -->
+<section class="slide s5" id="slide-05" data-slide="05" data-title="From Cognition to Brain Systems">
+  <div class="slide-inner">
+    <div class="eyebrow"><span class="dot"></span>04 — Cognition, Circuits &amp; the Brain <span class="sep">·</span> COGNITION · NEUROPATH · NEUROSCAPE</div>
+    <h2 class="title">From a decision, to a circuit, to the brain.</h2>
+    <p class="lead">Three laboratories move from behaviour to mechanism to anatomy — each one explicit about what its model represents.</p>
+
+    <div class="grid">
+      <div class="left">
+        <div class="block">
+          <div class="plate">
+            <img src="../../screenshots/06-cognition.png" alt="COGNITION workspace in the real application showing the drift diffusion evidence-trajectory figure and diffusion parameters." style="object-position: 50% 14%;">
+          </div>
+          <div class="txt">
+            <div class="labtag">
+              <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 26h24"/><path d="M4 15.5h24" stroke-dasharray="2.5 3.5" stroke-opacity="0.65"/><path d="M4 25c2-1 3-3.5 4.5-3s2 2 3.5.5 2-4 3.5-3.5 1.5 2.5 3 .5 2.2-6 3.8-5.5 1.3 2 2.6 0 1.9-2.6 3.1-2"/><circle cx="27.6" cy="12.2" r="1.9" fill="currentColor" stroke="none"/></svg>
+              <span class="num">04</span> COGNITION
+            </div>
+            <h3>Evidence becomes a decision</h3>
+            <ul class="bullets">
+              <li>Drift diffusion: noisy evidence accumulates to a bound — single trials or seeded batches.</li>
+              <li>Choice counts, timeouts, completed-only timing and a trial-level table.</li>
+            </ul>
+            <div class="chips"><span class="chip">dx = v·dt + σ·dW_t</span><span class="chip">Euler–Maruyama</span></div>
+          </div>
+        </div>
+
+        <div class="block">
+          <div class="plate">
+            <img src="../../screenshots/07-neuropath.png" alt="NEUROPATH workspace in the real application showing population activity over time for the seven-population basal ganglia rate circuit." style="object-position: 50% 12%;">
+          </div>
+          <div class="txt">
+            <div class="labtag">
+              <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17h4.5l2.2-6.5 3.4 13 2.3-6.5h2.6"/><path d="m18.9 11.2 3 11.6" stroke-dasharray="2 2.4"/><path d="M24.5 17H29"/><circle cx="29" cy="17" r="1.3" fill="currentColor" stroke="none"/></svg>
+              <span class="num">05</span> NEUROPATH
+            </div>
+            <h3>A reduced basal ganglia circuit</h3>
+            <ul class="bullets">
+              <li>Seven populations, eleven sign-fixed connections and dopamine gain; five presets.</li>
+              <li>Effective-connectivity view and a general Circuit Builder, validated before every run.</li>
+            </ul>
+            <div class="chips"><span class="chip">τ_i dr_i/dt = −r_i + max(0, Σ w_ij r_j + I_i)</span></div>
+          </div>
+        </div>
+
+        <div class="caveats">
+          <div><span class="k">NOT PARTICIPANT DATA</span><p>COGNITION trials are simulated, not measured behaviour.</p></div>
+          <div><span class="k">NOT A DISEASE MODEL</span><p>NEUROPATH is an educational rate circuit, not a model of Parkinson's disease.</p></div>
+          <div><span class="k">NOT STEREOTAXIC SPACE</span><p>NEUROSCAPE coordinates are schematic units, not MNI or Talairach space.</p></div>
+        </div>
+      </div>
+
+      <div class="hero">
+        <div class="plate">
+          <img src="../../screenshots/08-neuroscape.png" alt="NEUROSCAPE in the real application: the 3D schematic brain with the hippocampus selected, a region navigator, structure details and guided paths." style="object-position: 50% 22%;">
+        </div>
+        <div class="cap">
+          <span class="k">06 · Neuroscape — 3D schematic anatomy explorer</span>
+          <span class="t">Ten regions, eighteen typed connections and five guided paths — explored in a lazy WebGL view, or through a complete non-WebGL navigator. Display coordinates are schematic units, not MNI or Talairach space.</span>
+        </div>
+        <div class="hero-meta">
+          <span class="chip strong">WebGL 3D + non-WebGL fallback</span>
+          <span class="chip">keyboard tours · audit panel</span>
+          <span class="chip">schematic — not stereotaxic space</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer class="footer">
+    <div class="fl"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 43 28 33 38 36 46 21"/><path d="M28 33 25 20"/><path d="M38 36 44 45"/></g><circle cx="19" cy="43" r="4.5" style="fill:var(--jade)"/><circle cx="25" cy="20" r="3.5" fill="currentColor"/><circle cx="28" cy="33" r="4" fill="currentColor"/><circle cx="38" cy="36" r="4" fill="currentColor"/><circle cx="46" cy="21" r="5.2" style="fill:var(--orange)"/><circle cx="44" cy="45" r="3.5" fill="currentColor"/></svg><span>NEUROVERSE</span></div>
+    <div class="fc">Sources: Ratcliff 1978 · Ratcliff &amp; McKoon 2008 · Albin et al. 1989 · DeLong 1990 · Gerfen &amp; Surmeier 2011 · Kandel et al. 2021</div>
+    <div class="fr">05 / 10</div>
+  </footer>
+</section>
+
+<!-- ======================================================================
+     SLIDE 06 — SIGNALS AND NEUROCHEMISTRY
+     ====================================================================== -->
+<section class="slide s6" id="slide-06" data-slide="06" data-title="Signals and Neurochemistry">
+  <div class="slide-inner">
+    <div class="eyebrow"><span class="dot"></span>05 — Signals &amp; Neurochemistry <span class="sep">·</span> WAVES · SIGNAL LAB · NEUROCHEM</div>
+    <h2 class="title">Reading the signals. Tracing the chemistry.</h2>
+    <p class="lead">Two laboratories connect biological processes to transparent computational representations — and say plainly what the signals are, and what they are not.</p>
+
+    <div class="grid">
+      <div class="left">
+        <div class="row">
+          <div class="plate a">
+            <img src="../../screenshots/09-waves.png" alt="WAVES workspace in the real application: a synthetic neural-like signal in the time domain with its computed amplitude spectrum and detected peaks.">
+          </div>
+          <div class="txt">
+            <div class="labtag">
+              <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16c2.2-9 4.3-9 6.5 0s4.3 9 6.5 0 4.3-9 6.5 0 3.8 6.5 6.5 1.5"/></svg>
+              <span class="num">07</span> WAVES
+            </div>
+            <h3>From waveform to spectrum</h3>
+            <ul class="bullets">
+              <li>Sinusoids plus seeded noise, labelled synthetic — never presented as clinical EEG.</li>
+              <li>Hann-windowed FFT, single-sided amplitude and PSD, peak detection, band summaries, an STFT spectrogram and zero-phase filtering.</li>
+            </ul>
+            <div class="chips">
+              <span class="chip">signal → Hann window → FFT → amplitude / PSD</span>
+              <span class="chip strong">peaks · bands · STFT · filter</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="plate b">
+            <img src="../../screenshots/13-signal-lab.png" alt="WAVES Signal Lab in the real application: four-channel synthetic waveforms, analysis summary and plot controls.">
+          </div>
+          <div class="txt">
+            <div class="labtag">
+              <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16c2.2-9 4.3-9 6.5 0s4.3 9 6.5 0 4.3-9 6.5 0 3.8 6.5 6.5 1.5"/></svg>
+              <span class="num">07</span> WAVES · SIGNAL LAB
+            </div>
+            <h3>Multichannel analysis</h3>
+            <ul class="bullets">
+              <li>2–4 channels with weights, windowed spectra, zero-phase filtering and seeded noise experiments.</li>
+              <li>Synthetic event-related averaging and pairwise normalized cross-correlation at integer lags — with non-connectivity caveats.</li>
+            </ul>
+            <div class="chips">
+              <span class="chip strong">2–4 channels</span>
+              <span class="chip">cross-correlation</span>
+              <span class="chip">JSON / CSV transfer</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chem">
+        <div class="plate">
+          <img src="../../screenshots/10-neurochem.png" alt="NEUROCHEM workspace in the real application: release, concentration and receptor-occupancy panels computed over time." style="object-position: 50% 10%;">
+        </div>
+        <div class="txt" style="margin-top: 14px;">
+          <div class="labtag">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8.2 16.2 10.6v4.8L12 17.8l-4.2-2.4v-4.8L12 8.2Z"/><path d="M16.2 10.6 21 7.8M16.2 15.4l4.8 2.8M12 17.8v5"/><circle cx="23" cy="6.7" r="1.7" fill="currentColor" stroke="none"/><circle cx="23" cy="19.5" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="24.5" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="13" r="1" fill="currentColor" stroke="none"/></svg>
+            <span class="num">08</span> NEUROCHEM
+          </div>
+          <h3>Release, clearance, occupancy</h3>
+          <ul class="bullets">
+            <li>A release pulse, first-order clearance and equilibrium receptor occupancy — solved with exact exponential steps split at pulse edges.</li>
+            <li>Five presets, one compartment, arbitrary units. A teaching model of synaptic chemistry — not medical advice.</li>
+          </ul>
+          <div class="chips">
+            <span class="chip">dC/dt = R(t) − k_c·C</span>
+            <span class="chip">θ = C / (K_d + C)</span>
+            <span class="chip orange">arbitrary units · not a dose model</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer class="footer">
+    <div class="fl"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 43 28 33 38 36 46 21"/><path d="M28 33 25 20"/><path d="M38 36 44 45"/></g><circle cx="19" cy="43" r="4.5" style="fill:var(--jade)"/><circle cx="25" cy="20" r="3.5" fill="currentColor"/><circle cx="28" cy="33" r="4" fill="currentColor"/><circle cx="38" cy="36" r="4" fill="currentColor"/><circle cx="46" cy="21" r="5.2" style="fill:var(--orange)"/><circle cx="44" cy="45" r="3.5" fill="currentColor"/></svg><span>NEUROVERSE</span></div>
+    <div class="fc">Sources: Cooley &amp; Tukey 1965 · Harris 1978 · Oppenheim &amp; Schafer 2010 · Kandel et al. 2021 · Destexhe et al. 1994</div>
+    <div class="fr">06 / 10</div>
+  </footer>
+</section>
+
+<!-- ======================================================================
+     SLIDE 07 — EXPERIMENTATION AND REPRODUCIBILITY
+     ====================================================================== -->
+<section class="slide s7" id="slide-07" data-slide="07" data-title="Experimentation and Reproducibility">
+  <div class="slide-inner">
+    <div class="eyebrow"><span class="dot"></span>06 — Experiment Workflows <span class="sep">·</span> DISCOVERY · PARAMETER LAB · RESEARCH PACKAGES · NEUROGUIDE</div>
+    <h2 class="title">From a question to a <em>reproducible record</em>.</h2>
+    <p class="lead">DISCOVERY turns every registered model into a structured experiment. NEUROGUIDE keeps the explanation, the references and the limits beside it.</p>
+
+    <div class="steps">
+      <div class="step">
+        <div class="no">01</div>
+        <h4>DESIGN</h4>
+        <p>Pick a model, a research question and a hypothesis; edit validated parameters.</p>
+      </div>
+      <div class="step">
+        <div class="no">02</div>
+        <h4>RUN &amp; SAVE</h4>
+        <p>Run the real engine; save an immutable record with seed, policy and provenance.</p>
+      </div>
+      <div class="step">
+        <div class="no">03</div>
+        <h4>SWEEP</h4>
+        <p>1D sweeps with 1–5 seeded replicates, uncertainty bands and finite-difference sensitivity; 2D grids up to 25 cells.</p>
+      </div>
+      <div class="step">
+        <div class="no">04</div>
+        <h4>COMPARE</h4>
+        <p>Same model ID and version only; B−A deltas; incompatible pairs are refused with an explanation.</p>
+      </div>
+      <div class="step key">
+        <div class="no">05</div>
+        <h4>PACKAGE</h4>
+        <p>neuroverse.research-package v1: canonical-JSON hash, origin labels, strict data-only import.</p>
+      </div>
+      <div class="step">
+        <div class="no">06</div>
+        <h4>RECOMPUTE &amp; REPORT</h4>
+        <p>Re-run the installed engine on demand; report match or mismatch; export A–K reports.</p>
+      </div>
+    </div>
+
+    <div class="plates">
+      <div>
+        <div class="plate">
+          <img src="../../screenshots/11-discovery.png" alt="DISCOVERY Experiment Studio in the real application: stored experiment results with computed spike count, mean firing rate, membrane potential and injected current figures." style="object-position: 50% 22%;">
+        </div>
+        <div class="cap">
+          <span class="k">Steps 01–02 · Experiment Studio</span>
+          <span class="t">Stored results, computed metrics and figures from a real LIF run.</span>
+        </div>
+      </div>
+      <div>
+        <div class="plate">
+          <img src="../../screenshots/12-parameter-lab.png" alt="DISCOVERY Parameter Lab in the real application: a seeded Hopfield sweep with descriptive 95 percent t-interval bands and retrieved bit-error figures." style="object-position: 50% 14%;">
+        </div>
+        <div class="cap">
+          <span class="k">Step 03 · Parameter Lab</span>
+          <span class="t">A seeded sweep: uncertainty bands, sensitivity and ranked metrics.</span>
+        </div>
+      </div>
+      <div>
+        <div class="plate">
+          <img src="../../screenshots/15-research-packages.png" alt="DISCOVERY Research Packages inspector in the real application: configuration hash, provenance origin, stored summary values and recompute actions." style="object-position: 50% 10%;">
+        </div>
+        <div class="cap">
+          <span class="k">Step 05 · Research Packages</span>
+          <span class="t">Inspector: configuration hash, origin, stored summary and explicit recompute.</span>
+        </div>
+      </div>
+      <div>
+        <div class="plate">
+          <img src="../../screenshots/16-neuroguide.png" alt="NEUROGUIDE Scientific Companion in the real application: the Hopfield model guide with equations, assumptions, parameter notes and verified references." style="object-position: 50% 18%;">
+        </div>
+        <div class="cap">
+          <span class="k">Guidance · NEUROGUIDE</span>
+          <span class="t">10 model guides, 10 lab guides, atlas notes and 36 verified references.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="facts">
+      <div class="fact"><span class="k">RECORD</span><span>Model v1.0.0 · engine spec 0.2.0 · parameters · seed · randomness policy · status</span></div>
+      <div class="fact"><span class="k">INTEGRITY</span><span>64-bit FNV-1a over canonical JSON (16 hex) — a <strong>checksum, not a signature</strong></span></div>
+      <div class="fact"><span class="k">PACKAGE</span><span>Schema 1 · ≤ 240 points per series · ≤ 1,500,000 characters · 16 packages</span></div>
+      <div class="fact"><span class="k">IMPORT</span><span>Data-only validation · never auto-executes · unsupported versions archived</span></div>
+      <div class="fact"><span class="k">ORIGIN</span><span>Original · Imported · Recomputed · Archived — recompute is always explicit</span></div>
+      <div class="fact"><span class="k">REPORTS</span><span>A–G from stored values · H–K analyst-added · Markdown, JSON and print</span></div>
+    </div>
+  </div>
+  <footer class="footer">
+    <div class="fl"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 43 28 33 38 36 46 21"/><path d="M28 33 25 20"/><path d="M38 36 44 45"/></g><circle cx="19" cy="43" r="4.5" style="fill:var(--jade)"/><circle cx="25" cy="20" r="3.5" fill="currentColor"/><circle cx="28" cy="33" r="4" fill="currentColor"/><circle cx="38" cy="36" r="4" fill="currentColor"/><circle cx="46" cy="21" r="5.2" style="fill:var(--orange)"/><circle cx="44" cy="45" r="3.5" fill="currentColor"/></svg><span>NEUROVERSE</span></div>
+    <div class="fc">Structured experimentation — not just visualisation</div>
+    <div class="fr">07 / 10</div>
+  </footer>
+</section>
+
+<!-- ======================================================================
+     SLIDE 08 — ENGINEERING AND ARCHITECTURE (dark)
+     ====================================================================== -->
+<section class="slide dark s8" id="slide-08" data-slide="08" data-title="Engineering and Architecture">
+  <div class="slide-inner">
+    <div class="eyebrow"><span class="dot"></span>07 — Engineering &amp; Architecture</div>
+    <h2 class="title">A pure engine. A passive view. <em>One record.</em></h2>
+    <p class="lead">Computation, visualization and interface logic are separate by rule. The scientific engine is pure TypeScript — no React, no DOM — and the whole application ships as a static browser bundle.</p>
+
+    <div class="arch">
+      <img src="diagrams/architecture-slide.svg" alt="Architecture diagram: the application and UI call typed research adapters, which read the model registry and dispatch pure engine functions; computed outputs flow to a passive visualization layer; research records persist in browser-local storage with provenance; there is no backend, telemetry or AI service.">
+    </div>
+
+    <div class="invariants">
+      <div class="inv">
+        <span class="k">PURE ENGINE</span>
+        <p>Pure functions, validated inputs, and randomness only from explicit mulberry32 seeds. The spiking network reuses the LIF engine.</p>
+      </div>
+      <div class="inv">
+        <span class="k">PASSIVE VIEWS</span>
+        <p>Plots draw computed data and never calculate scientific results. Three.js and React Three Fiber load only when a 3D view opens.</p>
+      </div>
+      <div class="inv">
+        <span class="k">RESILIENT RECORDS</span>
+        <p>Versioned stores with caps and validated hydration. If storage writes fail, the app keeps working in memory, warns, and retries.</p>
+      </div>
+    </div>
+
+    <div class="stack"><b>BUILT WITH</b> React 19 · TypeScript 7 · Vite 8 · Tailwind CSS 4 · Zustand 5 · React Router 7 · Three.js + React Three Fiber (lazy) · d3-scale · Vitest 5.1 · Playwright 1.66 · axe-core 4.14 (dev only)</div>
+  </div>
+  <footer class="footer">
+    <div class="fl"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 43 28 33 38 36 46 21"/><path d="M28 33 25 20"/><path d="M38 36 44 45"/></g><circle cx="19" cy="43" r="4.5" style="fill:var(--jade)"/><circle cx="25" cy="20" r="3.5" fill="currentColor"/><circle cx="28" cy="33" r="4" fill="currentColor"/><circle cx="38" cy="36" r="4" fill="currentColor"/><circle cx="46" cy="21" r="5.2" style="fill:var(--orange)"/><circle cx="44" cy="45" r="3.5" fill="currentColor"/></svg><span>NEUROVERSE</span></div>
+    <div class="fc">Browser-first · no backend · no telemetry · no AI service</div>
+    <div class="fr">08 / 10</div>
+  </footer>
+</section>
+
+<!-- ======================================================================
+     SLIDE 09 — ENGINEERING QUALITY AND CHALLENGES
+     ====================================================================== -->
+<section class="slide s9" id="slide-09" data-slide="09" data-title="Engineering Quality and Challenges">
+  <div class="slide-inner">
+    <div class="eyebrow"><span class="dot"></span>08 — Verification &amp; Craft</div>
+    <h2 class="title">Measured, not <em>assumed</em>.</h2>
+    <p class="lead" style="max-width: 1180px;">Every capability in this deck maps to a file, a test or a reproducible command. These are engineering verification results — not scientific validation of the models.</p>
+
+    <div class="grid">
+      <div class="metrics">
+        <div class="metric">
+          <div class="num"><span class="big">480</span><span class="of">/ 480</span></div>
+          <div class="body">
+            <div class="lbl">Vitest unit &amp; integration tests passing</div>
+            <div class="det">65 files · 367 unit + 113 integration · strict TypeScript 7 check</div>
+          </div>
+        </div>
+        <div class="metric">
+          <div class="num"><span class="big">81</span><span class="of">/ 81</span></div>
+          <div class="body">
+            <div class="lbl">Playwright browser tests · development</div>
+            <div class="det">8 spec files · Chromium · 0 failed, 0 skipped, 0 flaky</div>
+          </div>
+        </div>
+        <div class="metric">
+          <div class="num"><span class="big">81</span><span class="of">/ 81</span></div>
+          <div class="body">
+            <div class="lbl">Playwright browser tests · production preview</div>
+            <div class="det">The same suite against the built bundle, served by Vite preview</div>
+          </div>
+        </div>
+        <div class="metric">
+          <div class="num"><span class="big">145</span></div>
+          <div class="body">
+            <div class="lbl">accessibility scans · 0 reported axe violations</div>
+            <div class="det">WCAG 2.2 A/AA tags · no excludes, no rule suppressions</div>
+          </div>
+        </div>
+        <div class="metric">
+          <div class="num"><span class="big">28</span></div>
+          <div class="body">
+            <div class="lbl">mobile 360 px screenshots inspected</div>
+            <div class="det">14 states × light and dark · 0 px horizontal overflow · no console errors</div>
+          </div>
+        </div>
+        <div class="verify-note">
+          <span><strong>Scope note.</strong> These numbers verify engineering behaviour. They do not validate the scientific models. &nbsp;<code>npm run verify</code> = tsc --noEmit · vitest run · vite build</span>
+        </div>
+      </div>
+
+      <div class="challenges">
+        <div class="ch-head"><span>What made it hard</span><span>How it was solved</span></div>
+        <div class="ch">
+          <span class="n">01</span>
+          <div>
+            <h4>Ten models, one coherent platform</h4>
+            <p>One registry and versioned contract; typed experiment adapters call the same engines; the spiking network reuses the LIF model.</p>
+          </div>
+        </div>
+        <div class="ch">
+          <span class="n">02</span>
+          <div>
+            <h4>Scientific depth without intimidation</h4>
+            <p>Equations, assumptions and limits beside every run; plain-language interpretation; NEUROGUIDE generated from real model metadata.</p>
+          </div>
+        </div>
+        <div class="ch">
+          <span class="n">03</span>
+          <div>
+            <h4>Reproducibility across sessions</h4>
+            <p>Explicit seeds and provenance, canonical-JSON FNV-1a hash, data-only import, explicit recompute; storage failures caught, announced and retried.</p>
+          </div>
+        </div>
+        <div class="ch">
+          <span class="n">04</span>
+          <div>
+            <h4>Readable science from 360 px to 1440 px</h4>
+            <p>Hand-built SVG plots with figure captions; labelled, focusable scroll regions for wide tables; 14 states checked at 360 px in both themes.</p>
+          </div>
+        </div>
+        <div class="ch">
+          <span class="n">05</span>
+          <div>
+            <h4>3D that must not be a single point of failure</h4>
+            <p>A lazy Three.js chunk behind an error boundary, a DOM navigator, a full non-WebGL fallback and pointer-level WebGL tests.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-strip">
+      <span><b>Evidence</b> &nbsp;submission/README.md §12 · tests/e2e/axe-dark.spec.ts · SLIDE_REVIEW.md</span>
+      <span>Vitest 5.1 · Playwright 1.66 · Chromium · axe-core 4.14 (development only)</span>
+    </div>
+  </div>
+  <footer class="footer">
+    <div class="fl"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 43 28 33 38 36 46 21"/><path d="M28 33 25 20"/><path d="M38 36 44 45"/></g><circle cx="19" cy="43" r="4.5" style="fill:var(--jade)"/><circle cx="25" cy="20" r="3.5" fill="currentColor"/><circle cx="28" cy="33" r="4" fill="currentColor"/><circle cx="38" cy="36" r="4" fill="currentColor"/><circle cx="46" cy="21" r="5.2" style="fill:var(--orange)"/><circle cx="44" cy="45" r="3.5" fill="currentColor"/></svg><span>NEUROVERSE</span></div>
+    <div class="fc">Engineering verification — not scientific validation</div>
+    <div class="fr">09 / 10</div>
+  </footer>
+</section>
+
+<!-- ======================================================================
+     SLIDE 10 — IMPACT, LIMITATIONS AND WHAT'S NEXT (dark)
+     ====================================================================== -->
+<section class="slide dark s10" id="slide-10" data-slide="10" data-title="Impact, Limitations and What's Next">
+  <div class="slide-inner">
+    <div class="eyebrow"><span class="dot"></span>09 — Impact, Limits &amp; What's Next</div>
+    <h2 class="title">What comes next — and what NEUROVERSE <em>is not</em>.</h2>
+    <p class="lead">A complete, open platform with a clear boundary between what it demonstrates and what it cannot claim.</p>
+
+    <div class="grid">
+      <div>
+        <div class="sec-label">Who it is for</div>
+        <div class="audience">
+          <div class="aud">
+            <h4>Students</h4>
+            <p>Learning neuroscience through models they can change.</p>
+          </div>
+          <div class="aud">
+            <h4>Educators</h4>
+            <p>Demonstrating neural mechanisms live, with assumptions in view.</p>
+          </div>
+          <div class="aud">
+            <h4>Developers</h4>
+            <p>Exploring computational neuroscience in clean, documented TypeScript.</p>
+          </div>
+          <div class="aud">
+            <h4>Curious learners</h4>
+            <p>A serious starting point for anyone interested in biological intelligence.</p>
+          </div>
+        </div>
+
+        <div class="next">
+          <div class="sec-label">Where it can go next</div>
+          <div class="next-grid">
+            <div class="next-item"><span class="ar">→</span><span>More detailed biological models</span></div>
+            <div class="next-item"><span class="ar">→</span><span>More interconnected experiments</span></div>
+            <div class="next-item"><span class="ar">→</span><span>Expanded educational learning paths</span></div>
+            <div class="next-item"><span class="ar">→</span><span>More advanced research workflows</span></div>
+            <div class="next-item"><span class="ar">→</span><span>Expanded scientific references</span></div>
+            <div class="next-item"><span class="ar">→</span><span>Continued accessibility and performance work</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="qual">
+        <div class="sec-label">Scientific qualification</div>
+        <blockquote>NEUROVERSE uses <em>simplified computational representations</em> of biological mechanisms. It is an educational and experimentation environment — not a clinical diagnostic system, and not a validated replacement for experimental neuroscience.</blockquote>
+        <ul>
+          <li><strong>Synthetic signals are not clinical EEG.</strong> Models are teaching approximations, not patient data or medical advice.</li>
+          <li><strong>No peer-reviewed validation is claimed.</strong> References ground the concepts, not this implementation.</li>
+          <li><strong>Data live in the browser.</strong> No accounts, no cloud sync, no telemetry; export JSON to move a record.</li>
+        </ul>
+        <div class="refs"><b>Selected references</b>Kandel et al., <i>Principles of Neural Science</i> (2021) · Dayan &amp; Abbott, <i>Theoretical Neuroscience</i> (2001) · Gerstner et al., <i>Neuronal Dynamics</i> (2014) · Hopfield (1982) · Ratcliff (1978). Full list: REFERENCES.md and speaker notes.</div>
+      </div>
+    </div>
+
+    <div class="closing">
+      <div class="lockup">
+        <span class="name">NEUROVERSE</span>
+        <span class="tag">The Science of Intelligence, <em>Explored.</em></span>
+      </div>
+      <div class="repo">
+        https://github.com/abdullahmohammed1234/NEUROVERSE
+        <span class="ev">NeuroQuest — Exploring the Science of the Mind · Hosted by GlobalInnovationLeague</span>
+      </div>
+    </div>
+  </div>
+  <footer class="footer">
+    <div class="fl"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 43 28 33 38 36 46 21"/><path d="M28 33 25 20"/><path d="M38 36 44 45"/></g><circle cx="19" cy="43" r="4.5" style="fill:var(--jade)"/><circle cx="25" cy="20" r="3.5" fill="currentColor"/><circle cx="28" cy="33" r="4" fill="currentColor"/><circle cx="38" cy="36" r="4" fill="currentColor"/><circle cx="46" cy="21" r="5.2" style="fill:var(--orange)"/><circle cx="44" cy="45" r="3.5" fill="currentColor"/></svg><span>NEUROVERSE</span></div>
+    <div class="fc">Computational neuroscience education · not a medical device</div>
+    <div class="fr">10 / 10</div>
+  </footer>
+</section>
+
+</main>
+</body>
+</html>
